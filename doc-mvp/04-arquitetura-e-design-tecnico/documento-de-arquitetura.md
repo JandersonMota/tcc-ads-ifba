@@ -1,0 +1,114 @@
+# Documento de Arquitetura de Software
+
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 27/10/2026
+> **Fontes:** [`README.md`](../../README.md) (seção Arquitetura)
+
+Este documento organiza a arquitetura no modelo **C4** (contexto, contêineres, componentes). As decisões e suas justificativas estão nos [ADRs](adrs.md).
+
+Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividades e implantação) estão em [Diagramas UML](diagramas-uml.md).
+
+## 1. Estilo arquitetural
+
+- **Monólito modular** (um único deploy, módulos fortemente isolados).
+- **DDD** (tático completo nos módulos centrais; simplificado nos de suporte).
+- **Hexagonal** (Ports and Adapters) dentro de cada módulo.
+- Evolução para microsserviços apenas com justificativa real.
+
+## 2. Nível 1 – Contexto
+
+```
+   ┌──────────────────────┐
+   │ Usuários do escritório│  Proprietário, Gerente, Advogado, Estagiário, Usuário
+   └──────────┬───────────┘
+              │ HTTPS (navegador)
+              ▼
+   ┌──────────────────────┐        ┌───────────────────┐
+   │ Sistema de Gestão     │──────► │ Serviço de e-mail │ (desejável no MVP)
+   │ Jurídica SaaS         │        └───────────────────┘
+   │                       │        ┌───────────────────┐
+   │                       │──────► │ Storage de arquivos│ (desejável no MVP)
+   │                       │        └───────────────────┘
+   │                       │        ┌───────────────────┐
+   │                       │──────► │ APIs dos tribunais │ (fora do MVP)
+   └──────────────────────┘        └───────────────────┘
+```
+
+## 3. Nível 2 – Contêineres
+
+| Contêiner | Tecnologia | Responsabilidade |
+|---|---|---|
+| Aplicação web (SPA) | Framework a definir | Interface do usuário; consome a REST API |
+| Aplicação backend | Java 25, Spring Boot 4.1.2, Spring Modulith 2.1.1 | REST API (documentada com SpringDoc OpenAPI), regras de negócio, segurança, eventos |
+| Banco de dados | PostgreSQL | Dados de todos os tenants (schema compartilhado + RLS), registro de eventos, auditoria |
+
+```
+SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► PostgreSQL
+                          │
+                          ├──► E-mail (SMTP/API)
+                          ├──► Storage
+                          └──► APIs judiciais (futuro)
+```
+
+## 4. Nível 3 – Componentes (módulos do backend)
+
+| Módulo | Responsabilidade | Abordagem | Depende de |
+|---|---|---|---|
+| `compartilhado` | Tipos base, exceções, `TenantContext`, infraestrutura comum | — | — |
+| `identidade` | Cadastro, login, emissão de JWT | Simplificada | `escritorio`, `autorizacao` |
+| `escritorio` | Escritórios | DDD completo | — |
+| `autorizacao` | Grupos, permissões, permissões efetivas | DDD completo | `identidade` (IDs) |
+| `cliente` | Clientes | Simplificada | — |
+| `processo` | Processos, partes, movimentações, prazos, audiências | DDD completo | `cliente` (API pública) |
+| `atividade` | Atividades, delegação, equipes, comentários | DDD completo | `cliente`, `processo` (API pública) |
+| `financeiro` | Honorários, receitas, despesas, contas, pagamentos | DDD completo | `cliente`, `processo` (API pública) |
+| `documento` | Documentos | Simplificada | — |
+| `notificacao` | Central de notificações | Simplificada | Eventos |
+| `auditoria` | `registro_auditoria` | Simplificada | Eventos |
+| `portabilidade` | Backup e exportação do escritório | Simplificada | API pública dos demais |
+
+Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.leija` (um subpacote por módulo).
+
+## 5. Pipeline de uma requisição
+
+```
+Requisição HTTPS
+   ↓ Spring Security valida o JWT (autenticação)
+   ↓ TenantContext lê o tenant_id do token
+   ↓ @PreAuthorize verifica a permissão (autorização)
+   ↓ Controller (adaptador/entrada/web) → caso de uso (aplicacao)
+   ↓ Início da transação: set_config('app.tenant_id', …)
+   ↓ Domínio aplica as regras
+   ↓ Repositório (adaptador/saida/persistencia) – filtro @TenantId + RLS
+   ↓ Commit → eventos publicados → auditoria / notificacao
+```
+
+## 6. Visões transversais
+
+| Tema | Decisão | Detalhe |
+|---|---|---|
+| Multi-tenancy | Schema compartilhado + `tenant_id` + `@TenantId` + RLS | [ADR-002](adrs.md#adr-002), [ADR-003](adrs.md#adr-003) |
+| Comunicação entre módulos | API pública síncrona + eventos de domínio com Event Publication Registry | [ADR-005](adrs.md#adr-005) |
+| Persistência | Spring Data JPA; schema por Flyway; `ddl-auto=validate` | [ADR-004](adrs.md#adr-004) |
+| Segurança | Spring Security + JWT; permissões no formato `RECURSO_ACAO` | [Política de Segurança](../10-seguranca-e-conformidade/politica-de-seguranca.md) |
+| Auditoria | Listener de eventos → `registro_auditoria` | [ADR-007](adrs.md#adr-007) |
+| Backup/Exportação | Módulo `portabilidade` | [ADR-006](adrs.md#adr-006) |
+| Erros da API | Problem Details (RFC 9457) | [Especificação da API](especificacao-da-api.md) |
+| Observabilidade | Logs estruturados com `tenant_id` e `user_id`; Spring Boot Actuator | [Runbook](../08-implantacao-e-operacao/runbook-de-operacao.md) |
+
+## 7. Atributos de qualidade e como são atendidos
+
+| Atributo | Mecanismo |
+|---|---|
+| Segurança/isolamento | Duas camadas (aplicação + RLS), tenant do JWT, testes de isolamento |
+| Manutenibilidade | Módulos com fronteiras verificadas (`ApplicationModules.verify()`) |
+| Evolutividade | Fronteiras e eventos permitem extrair módulos para serviços |
+| Testabilidade | Hexagonal (portas com implementações falsas), Testcontainers |
+| Auditabilidade | Eventos de domínio persistidos e `registro_auditoria` imutável |
+
+## 8. Pendências técnicas
+
+- [x] Versão do Spring Boot: **4.1.2** (projeto gerado pelo Spring Initializr).
+- [ ] Framework do frontend.
+- [ ] Emissor do JWT: próprio (Spring Security + `JwtEncoder`) ou Spring Authorization Server.
+- [ ] Formato do arquivo de backup/exportação.
+- [ ] Provedor de hospedagem da demonstração.

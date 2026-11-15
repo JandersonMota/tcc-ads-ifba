@@ -644,9 +644,12 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +UUID equipeId
         +UUID clienteId
         +UUID processoId
+        +StatusAtividade statusAnterior
         +LocalDate prazo
         +delegar(UUID responsavelId) AtividadeDelegadaEvent
         +alterarStatus(StatusAtividade novo) void
+        +bloquear() void
+        +desbloquear() void
         +reabrir() void
         +comentar(UUID autorId, String texto) void
     }
@@ -654,8 +657,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         &lt;&lt;enumeration&gt;&gt;
         A_FAZER
         EM_ANDAMENTO
-        EM_REVISAO
         CONCLUIDA
+        REFAZER
         BLOQUEADA
         CANCELADA
     }
@@ -875,25 +878,30 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     [*] --&gt; A_FAZER : criar
 
     A_FAZER --&gt; EM_ANDAMENTO : iniciar
-    EM_ANDAMENTO --&gt; CONCLUIDA : aprovar
+    EM_ANDAMENTO --&gt; CONCLUIDA : concluir
     CONCLUIDA --&gt; REFAZER : reabrir
-    REFAZER --&gt; EM_ANDAMENTO : reabrir
+    REFAZER --&gt; EM_ANDAMENTO : retomar
 
     A_FAZER --&gt; BLOQUEADA : bloquear
     EM_ANDAMENTO --&gt; BLOQUEADA : bloquear
+    REFAZER --&gt; BLOQUEADA : bloquear
+
+    BLOQUEADA --&gt; A_FAZER : desbloquear [anterior = A_FAZER]
+    BLOQUEADA --&gt; EM_ANDAMENTO : desbloquear [anterior = EM_ANDAMENTO]
+    BLOQUEADA --&gt; REFAZER : desbloquear [anterior = REFAZER]
 
     A_FAZER --&gt; CANCELADA : cancelar
     EM_ANDAMENTO --&gt; CANCELADA : cancelar
+    REFAZER --&gt; CANCELADA : cancelar
     BLOQUEADA --&gt; CANCELADA : cancelar
 
     CANCELADA --&gt; [*]
 
-    REFAZER --&gt; BLOQUEADA : bloquear
-    REFAZER --&gt; CANCELADA : cancelar
-
     note right of BLOQUEADA
-        Retorno de BLOQUEADA ao status
-        anterior: regra a confirmar
+        Ao bloquear, o status atual é salvo
+        em statusAnterior. Ao desbloquear, a
+        atividade volta a esse status e
+        statusAnterior é limpo (RN15)
     end note</pre></div></figure>
 <h3 id="s5-2"><span class="num">5.2</span>Conta a receber / conta a pagar (<span class="ref">RN18</span>, <span class="ref">RN20</span>, <span class="ref">RN21</span>)</h3>
 <figure class="diagram"><div class="scroll"><pre class="mermaid">stateDiagram-v2
@@ -1064,7 +1072,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     B --&gt; L{"Limite do plano Free&lt;br/&gt;atingido? (RN09)"}
     L -- sim --&gt; X["Criação bloqueada&lt;br/&gt;(leitura e edição continuam)"]
     L -- não --&gt; C["Cadastra cliente (RF11)"]
-    X --&gt; F
+    X --&gt; E
     C --&gt; D["Cadastra processo e vincula cliente (RF12, RF13)"]
     D --&gt; E["Cria atividade (RF18)"]
     E --&gt; F["Define grupos e permissões (RF05, RF06)"]
@@ -1102,7 +1110,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     app -.-&gt;|"API"| storage
     app -.-&gt;|"futuro"| tribunais</pre></div></figure>
 <h2 id="pendencias">Pendências relacionadas</h2>
-<ul><li>Confirmar os nomes marcados como <strong>(proposta)</strong>: <code>IdentidadeApi</code>, entidades de <code>notificacao</code>, <code>documento</code> e <code>portabilidade</code>, e a superclasse <code>Conta</code>.</li><li>Definir os valores de <code>StatusPrazo</code> e o retorno de <code>BLOQUEADA</code> na máquina de estados da atividade.</li><li>Classificar prazos e audiências (<span class="ref">RF16</span>, <span class="ref">RF17</span>) como obrigatórios ou desejáveis.</li><li>Atualizar os diagramas quando o código for implementado (a fonte da verdade passa a ser o código e a documentação gerada pelo Spring Modulith – <code>Documenter</code>).</li></ul>
+<ul><li>Confirmar os nomes marcados como <strong>(proposta)</strong>: <code>IdentidadeApi</code>, entidades de <code>notificacao</code>, <code>documento</code> e <code>portabilidade</code>, e a superclasse <code>Conta</code>.</li><li>Definir os valores de <code>StatusPrazo</code>.</li><li>Retorno de <code>BLOQUEADA</code> definido: a atividade volta ao status anterior ao bloqueio, guardado em <code>statusAnterior</code> (RN15).</li><li>Classificar prazos e audiências (<span class="ref">RF16</span>, <span class="ref">RF17</span>) como obrigatórios ou desejáveis.</li><li>Atualizar os diagramas quando o código for implementado (a fonte da verdade passa a ser o código e a documentação gerada pelo Spring Modulith – <code>Documenter</code>).</li></ul>
     <footer>Fonte: <code>doc-mvp/04-arquitetura-e-design-tecnico/diagramas-uml.md</code> no repositório <code>tcc-ads-ifba</code>. Quando o código existir, a referência passa a ser o próprio código e a documentação gerada pelo Spring Modulith.</footer>
   </main>
 </div>

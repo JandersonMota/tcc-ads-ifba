@@ -1,0 +1,426 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Arquitetura do Juridora</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: uma única figura larga (C4 contêineres + módulos), seguida de legenda e dois cartões de apoio */
+:root {
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --group: #EBEEF3;
+  --ink: #152030;
+  --muted: #586377;
+  --line: #C5CCD8;
+  --accent: #2A4D8F;
+  --accent-soft: #E2E9F6;
+  --evt: #9A5B00;
+  --evt-soft: #FBEED6;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E131A; --surface: #161D28; --group: #1B2330; --ink: #E5E9F0; --muted: #98A2B4;
+    --line: #313C4E; --accent: #8EAEEB; --accent-soft: #1D2B45; --evt: #E8AB52; --evt-soft: #33260F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E131A; --surface: #161D28; --group: #1B2330; --ink: #E5E9F0; --muted: #98A2B4;
+  --line: #313C4E; --accent: #8EAEEB; --accent-soft: #1D2B45; --evt: #E8AB52; --evt-soft: #33260F;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 48px;
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 24px; }
+header { display: grid; gap: 4px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 68ch; }
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; padding: 12px; }
+.figure svg { display: block; width: 100%; height: auto; }
+
+/* Lupa (mesmo padrão de diagramas-de-classe.html) */
+.figure { position: relative; cursor: zoom-in; }
+.lupa-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 600 13px/1 var(--font-sans); color: var(--accent);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  padding: 7px 10px; cursor: pointer;
+}
+.lupa-btn:hover { background: var(--accent-soft); }
+.lupa-btn:focus-visible, .zoom-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lupa-btn svg, .zoom-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.zoom-overlay {
+  position: fixed; inset: 0; z-index: 50; background: var(--bg);
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.zoom-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.zoom-bar .titulo { font: 600 15px/1.3 var(--font-sans); margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 160px; }
+.zoom-bar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 36px; height: 36px; padding: 0 10px;
+  font: 600 13px/1 var(--font-sans); color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+}
+.zoom-bar button:hover { background: var(--accent-soft); color: var(--accent); }
+.zoom-bar .pct { font: 500 13px/1 var(--font-mono); min-width: 52px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.zoom-area { overflow: auto; cursor: grab; touch-action: pan-x pan-y; }
+.zoom-area.arrastando { cursor: grabbing; user-select: none; }
+.zoom-area .palco { padding: 24px; width: max-content; min-width: 100%; display: flex; justify-content: center; box-sizing: border-box; }
+.zoom-area svg { max-width: none !important; display: block; }
+.zoom-dica { font-size: 12.5px; color: var(--muted); width: 100%; }
+@media (max-width: 600px) { .zoom-dica { display: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--surface); }
+.sw.ddd { background: var(--accent-soft); border-color: var(--accent); }
+.sw.evt { background: var(--evt-soft); border-color: var(--evt); }
+.sw.ext { border-style: dashed; background: transparent; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+.card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+pre { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; overflow-x: auto; color: var(--ink); }
+pre .c { color: var(--muted); }
+ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+code { font-family: var(--font-mono); font-size: .9em; }
+
+/* SVG */
+.frame { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.grp { fill: var(--group); stroke: none; }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.ddd { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.chip { fill: var(--group); stroke: var(--line); stroke-width: 1; }
+.evt { fill: var(--evt-soft); stroke: var(--evt); stroke-width: 1.5; }
+.ext { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.wire { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.wire.dash { stroke-dasharray: 5 4; }
+.wire.evtw { stroke: var(--evt); }
+.arh { fill: var(--muted); }
+.arh-e { fill: var(--evt); }
+text { font-family: var(--font-sans); fill: var(--ink); }
+.t-title { font-size: 16px; font-weight: 700; }
+.t-grp { font-size: 12.5px; font-weight: 600; }
+.t-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+.t-chip { font-size: 11.5px; font-weight: 500; }
+.t-mono { font-family: var(--font-mono); font-size: 11.5px; }
+.t-desc { font-size: 11px; fill: var(--muted); }
+.t-label { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; fill: var(--muted); }
+.t-wire { font-size: 11.5px; fill: var(--muted); }
+.t-evt { font-size: 12px; font-weight: 600; fill: var(--evt); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">TCC · ADS/IFBA · MVP</div>
+    <h1>Arquitetura do Juridora</h1>
+    <p class="lede">SaaS multi-tenant de gestão jurídica: uma aplicação web em Angular consome a REST API de um monólito modular em Spring Boot. Cada escritório fica isolado por <code>tenant_id</code>, que vem sempre do JWT, e por Row-Level Security no PostgreSQL.</p>
+  </header>
+
+  <div class="figure" id="figura" aria-label="Diagrama: usuários acessam a aplicação web em Angular, que chama o backend Spring Boot por HTTPS com JWT. O backend tem módulos de negócio agrupados por área, se comunica por eventos de domínio e grava no PostgreSQL com RLS. Serviços externos: e-mail, storage e APIs dos tribunais (futuro).">
+  <button type="button" class="lupa-btn" id="lupa" aria-label="Ampliar diagrama: Arquitetura do Juridora"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg>Ampliar</button>
+  <svg id="diagrama" role="img" aria-label="Arquitetura do Juridora" viewBox="0 0 1200 900" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arh"/></marker>
+      <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arh"/></marker>
+      <marker id="are" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arh-e"/></marker>
+    </defs>
+
+    <!-- Usuários -->
+    <rect class="box" x="280" y="16" width="360" height="58" rx="8"/>
+    <text class="t-grp" x="460" y="40" text-anchor="middle">Usuários do escritório</text>
+    <text class="t-desc" x="460" y="60" text-anchor="middle">Proprietário · Gerente · Advogado · Estagiário · Usuário</text>
+    <line class="wire" x1="460" y1="74" x2="460" y2="128" marker-end="url(#ar)"/>
+    <text class="t-wire" x="472" y="106">HTTPS · navegador</text>
+
+    <!-- Aplicação web -->
+    <rect class="frame" x="20" y="130" width="880" height="122" rx="10"/>
+    <text class="t-title" x="40" y="157">Front-end · Angular</text>
+    <text class="t-desc" x="880" y="157" text-anchor="end">TypeScript · standalone components · build estático (Nginx)</text>
+    <text class="t-label" x="40" y="178">FEATURES (ROTAS LAZY)</text>
+    <g>
+      <rect class="chip" x="40"  y="186" width="84" height="26" rx="5"/><text class="t-chip" x="82"  y="203" text-anchor="middle">autenticacao</text>
+      <rect class="chip" x="134" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="176" y="203" text-anchor="middle">painel</text>
+      <rect class="chip" x="228" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="270" y="203" text-anchor="middle">clientes</text>
+      <rect class="chip" x="322" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="364" y="203" text-anchor="middle">processos</text>
+      <rect class="chip" x="416" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="458" y="203" text-anchor="middle">atividades</text>
+      <rect class="chip" x="510" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="552" y="203" text-anchor="middle">financeiro</text>
+      <rect class="chip" x="604" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="646" y="203" text-anchor="middle">documentos</text>
+      <rect class="chip" x="698" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="740" y="203" text-anchor="middle">notificacoes</text>
+      <rect class="chip" x="792" y="186" width="88" height="26" rx="5"/><text class="t-chip" x="836" y="203" text-anchor="middle">configuracoes</text>
+    </g>
+    <text class="t-mono" x="40" y="238" font-weight="600">nucleo / compartilhado</text>
+    <text class="t-desc" x="214" y="238">interceptor JWT · guards por permissão (/api/me) · Problem Details → toast · cliente TS gerado do OpenAPI · locale pt-BR</text>
+
+    <line class="wire" x1="460" y1="252" x2="460" y2="298" marker-end="url(#ar)"/>
+    <text class="t-wire" x="472" y="280">HTTPS/JSON · Authorization: Bearer JWT · /api</text>
+    <line class="wire dash" x1="840" y1="298" x2="840" y2="254" marker-end="url(#ar)"/>
+    <text class="t-wire" x="828" y="280" text-anchor="end">contrato OpenAPI</text>
+
+    <!-- Backend -->
+    <rect class="frame" x="20" y="300" width="880" height="462" rx="12"/>
+    <text class="t-title" x="40" y="329">Back-end · monólito modular</text>
+    <text class="t-desc" x="880" y="329" text-anchor="end">Java 25 · Spring Boot 4.1.2 · Spring Modulith 2.1.1 · DDD + Hexagonal</text>
+
+    <text class="t-label" x="40" y="353">PIPELINE DE CADA REQUISIÇÃO</text>
+    <g>
+      <rect class="chip" x="40"  y="361" width="108" height="30" rx="5"/><text class="t-chip" x="94"  y="380" text-anchor="middle">Valida o JWT</text>
+      <rect class="chip" x="162" y="361" width="108" height="30" rx="5"/><text class="t-mono" x="216" y="380" text-anchor="middle">TenantContext</text>
+      <rect class="chip" x="284" y="361" width="108" height="30" rx="5"/><text class="t-mono" x="338" y="380" text-anchor="middle">@PreAuthorize</text>
+      <rect class="chip" x="406" y="361" width="108" height="30" rx="5"/><text class="t-chip" x="460" y="380" text-anchor="middle">Controller</text>
+      <rect class="chip" x="528" y="361" width="108" height="30" rx="5"/><text class="t-chip" x="582" y="380" text-anchor="middle">Caso de uso</text>
+      <rect class="chip" x="650" y="361" width="108" height="30" rx="5"/><text class="t-chip" x="704" y="380" text-anchor="middle">Domínio</text>
+      <rect class="chip" x="772" y="361" width="108" height="30" rx="5"/><text class="t-chip" x="826" y="380" text-anchor="middle">Repositório + RLS</text>
+      <line class="wire" x1="149" y1="376" x2="161" y2="376" marker-end="url(#ars)"/>
+      <line class="wire" x1="271" y1="376" x2="283" y2="376" marker-end="url(#ars)"/>
+      <line class="wire" x1="393" y1="376" x2="405" y2="376" marker-end="url(#ars)"/>
+      <line class="wire" x1="515" y1="376" x2="527" y2="376" marker-end="url(#ars)"/>
+      <line class="wire" x1="637" y1="376" x2="649" y2="376" marker-end="url(#ars)"/>
+      <line class="wire" x1="759" y1="376" x2="771" y2="376" marker-end="url(#ars)"/>
+    </g>
+
+    <text class="t-label" x="40" y="421">MÓDULOS DE NEGÓCIO · PACOTE br.com.juridora</text>
+
+    <!-- Segurança e administração -->
+    <rect class="grp" x="40" y="430" width="240" height="180" rx="8"/>
+    <text class="t-grp" x="52" y="452">Segurança e administração</text>
+    <rect class="box" x="52" y="462" width="216" height="42" rx="6"/>
+    <text class="t-name" x="64" y="480">identidade</text><text class="t-desc" x="64" y="495">cadastro, login, emissão do JWT</text>
+    <rect class="ddd" x="52" y="510" width="216" height="42" rx="6"/>
+    <text class="t-name" x="64" y="528">escritorio</text><text class="t-desc" x="64" y="543">o escritório (tenant)</text>
+    <rect class="ddd" x="52" y="558" width="216" height="42" rx="6"/>
+    <text class="t-name" x="64" y="576">autorizacao</text><text class="t-desc" x="64" y="591">grupos e permissões RECURSO_ACAO</text>
+
+    <!-- Gestão jurídica -->
+    <rect class="grp" x="293" y="430" width="240" height="180" rx="8"/>
+    <text class="t-grp" x="305" y="452">Gestão jurídica</text>
+    <rect class="box" x="305" y="462" width="216" height="42" rx="6"/>
+    <text class="t-name" x="317" y="480">cliente</text><text class="t-desc" x="317" y="495">pessoas físicas e jurídicas</text>
+    <rect class="ddd" x="305" y="510" width="216" height="42" rx="6"/>
+    <text class="t-name" x="317" y="528">processo</text><text class="t-desc" x="317" y="543">partes, movimentações, prazos</text>
+    <rect class="box" x="305" y="558" width="216" height="42" rx="6"/>
+    <text class="t-name" x="317" y="576">documento</text><text class="t-desc" x="317" y="591">arquivos vinculados</text>
+
+    <!-- Gestão operacional -->
+    <rect class="grp" x="546" y="430" width="160" height="180" rx="8"/>
+    <text class="t-grp" x="558" y="452">Gestão operacional</text>
+    <rect class="ddd" x="558" y="462" width="136" height="42" rx="6"/>
+    <text class="t-name" x="570" y="480">atividade</text><text class="t-desc" x="570" y="495">tarefas e equipes</text>
+    <text class="t-desc" x="558" y="528">chama a API pública</text>
+    <text class="t-desc" x="558" y="543">de cliente e processo</text>
+
+    <!-- Gestão financeira -->
+    <rect class="grp" x="719" y="430" width="161" height="180" rx="8"/>
+    <text class="t-grp" x="731" y="452">Gestão financeira</text>
+    <rect class="ddd" x="731" y="462" width="137" height="42" rx="6"/>
+    <text class="t-name" x="743" y="480">financeiro</text><text class="t-desc" x="743" y="495">honorários e contas</text>
+    <text class="t-desc" x="731" y="528">chama a API pública</text>
+    <text class="t-desc" x="731" y="543">de cliente e processo</text>
+
+    <!-- Eventos -->
+    <line class="wire evtw" x1="160" y1="610" x2="160" y2="631" marker-end="url(#are)"/>
+    <line class="wire evtw" x1="413" y1="610" x2="413" y2="631" marker-end="url(#are)"/>
+    <line class="wire evtw" x1="626" y1="610" x2="626" y2="631" marker-end="url(#are)"/>
+    <line class="wire evtw" x1="799" y1="610" x2="799" y2="631" marker-end="url(#are)"/>
+    <rect class="evt" x="40" y="632" width="840" height="34" rx="17"/>
+    <text class="t-evt" x="460" y="653" text-anchor="middle">Eventos de domínio · Event Publication Registry · @ApplicationModuleListener</text>
+    <line class="wire evtw" x1="140" y1="666" x2="140" y2="689" marker-end="url(#are)"/>
+    <line class="wire evtw" x1="353" y1="666" x2="353" y2="689" marker-end="url(#are)"/>
+
+    <!-- Transversais -->
+    <rect class="box" x="40" y="690" width="200" height="50" rx="6"/>
+    <text class="t-name" x="52" y="711">notificacao</text><text class="t-desc" x="52" y="728">central de notificações</text>
+    <rect class="box" x="253" y="690" width="200" height="50" rx="6"/>
+    <text class="t-name" x="265" y="711">auditoria</text><text class="t-desc" x="265" y="728">registro imutável (só inserção)</text>
+    <rect class="box" x="466" y="690" width="200" height="50" rx="6"/>
+    <text class="t-name" x="478" y="711">portabilidade</text><text class="t-desc" x="478" y="728">backup via API pública</text>
+    <rect class="box" x="679" y="690" width="201" height="50" rx="6"/>
+    <text class="t-name" x="691" y="711">compartilhado</text><text class="t-desc" x="691" y="728">TenantContext, exceções, base</text>
+
+    <!-- Externos -->
+    <text class="t-label" x="940" y="452">SERVIÇOS EXTERNOS</text>
+    <rect class="box" x="940" y="462" width="240" height="50" rx="6"/>
+    <text class="t-grp" x="954" y="483">E-mail</text><text class="t-desc" x="954" y="500">SMTP/API · usado por notificacao</text>
+    <rect class="box" x="940" y="530" width="240" height="50" rx="6"/>
+    <text class="t-grp" x="954" y="551">Storage de arquivos</text><text class="t-desc" x="954" y="568">usado por documento</text>
+    <rect class="ext" x="940" y="598" width="240" height="50" rx="6"/>
+    <text class="t-grp" x="954" y="619">APIs dos tribunais</text><text class="t-desc" x="954" y="636">fora do MVP</text>
+    <line class="wire" x1="900" y1="487" x2="938" y2="487" marker-end="url(#ar)"/>
+    <line class="wire" x1="900" y1="555" x2="938" y2="555" marker-end="url(#ar)"/>
+    <line class="wire dash" x1="900" y1="623" x2="938" y2="623" marker-end="url(#ar)"/>
+
+    <!-- Banco -->
+    <line class="wire" x1="460" y1="762" x2="460" y2="798" marker-end="url(#ar)"/>
+    <text class="t-wire" x="472" y="785">JDBC · set_config('app.tenant_id') em cada transação</text>
+    <rect class="frame" x="20" y="800" width="880" height="84" rx="10"/>
+    <text class="t-title" x="40" y="827">PostgreSQL</text>
+    <text class="t-desc" x="880" y="827" text-anchor="end">um schema para todos os escritórios, isolados por tenant</text>
+    <g>
+      <rect class="chip" x="40"  y="840" width="160" height="30" rx="5"/><text class="t-chip" x="120" y="859" text-anchor="middle">tenant_id em toda tabela</text>
+      <rect class="chip" x="210" y="840" width="160" height="30" rx="5"/><text class="t-chip" x="290" y="859" text-anchor="middle">RLS ENABLE + FORCE</text>
+      <rect class="chip" x="380" y="840" width="160" height="30" rx="5"/><text class="t-chip" x="460" y="859" text-anchor="middle">migrações Flyway</text>
+      <rect class="chip" x="550" y="840" width="160" height="30" rx="5"/><text class="t-mono" x="630" y="859" text-anchor="middle">registro_auditoria</text>
+      <rect class="chip" x="720" y="840" width="160" height="30" rx="5"/><text class="t-mono" x="800" y="859" text-anchor="middle">event_publication</text>
+    </g>
+
+    <!-- Docker -->
+    <rect class="ext" x="940" y="800" width="240" height="84" rx="10"/>
+    <text class="t-grp" x="954" y="828">Docker Compose</text>
+    <text class="t-desc" x="954" y="848">front-end + back-end + banco</text>
+    <text class="t-desc" x="954" y="865">demonstração local</text>
+  </svg>
+  </div>
+
+  <div class="legend">
+    <span><i class="sw ddd"></i>Módulo com DDD tático completo</span>
+    <span><i class="sw"></i>Módulo com estrutura simplificada</span>
+    <span><i class="sw evt"></i>Comunicação por eventos</span>
+    <span><i class="sw ext"></i>Fora do MVP ou infraestrutura</span>
+  </div>
+
+  <div class="cards">
+    <section class="card">
+      <h2>Dentro de cada módulo (hexagonal)</h2>
+<pre>&lt;modulo&gt;/
+├── dominio/       <span class="c">modelo, repositorio (portas), servico</span>
+├── aplicacao/     <span class="c">casodeuso, comando, consulta</span>
+├── adaptador/
+│   ├── entrada/   <span class="c">web, evento</span>
+│   └── saida/     <span class="c">persistencia, email, armazenamento</span>
+└── configuracao/</pre>
+    </section>
+    <section class="card">
+      <h2>Regras que mantêm as fronteiras</h2>
+      <ul>
+        <li>O <code>tenant_id</code> vem só do JWT, nunca do corpo, do header ou de parâmetro.</li>
+        <li>Um módulo acessa outro só pela API pública. Não há JOIN entre tabelas de módulos diferentes.</li>
+        <li>Auditoria e notificação reagem a eventos, que carregam o <code>tenantId</code>.</li>
+        <li>O schema é criado só pelo Flyway. O Hibernate roda com <code>ddl-auto=validate</code>.</li>
+        <li><code>ApplicationModules.verify()</code> e ArchUnit quebram o build se uma fronteira for violada.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<div class="zoom-overlay" id="zoom" role="dialog" aria-modal="true" aria-labelledby="zoom-titulo" hidden>
+  <div class="zoom-bar">
+    <span class="titulo" id="zoom-titulo">Arquitetura do Juridora</span>
+    <button type="button" id="zoom-menos" aria-label="Diminuir zoom"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <span class="pct" id="zoom-pct">100%</span>
+    <button type="button" id="zoom-mais" aria-label="Aumentar zoom"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" id="zoom-ajustar">Ajustar à tela</button>
+    <button type="button" id="zoom-real">100%</button>
+    <button type="button" id="zoom-fechar" aria-label="Fechar">Fechar <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span class="zoom-dica">Arraste para mover · Ctrl + roda do mouse para zoom · Esc para fechar</span>
+  </div>
+  <div class="zoom-area" id="zoom-area"><div class="palco" id="zoom-palco"></div></div>
+</div>
+
+<script>
+(() => {
+  const fig = document.getElementById("figura");
+  const btnLupa = document.getElementById("lupa");
+  const overlay = document.getElementById("zoom");
+  const area = document.getElementById("zoom-area");
+  const palco = document.getElementById("zoom-palco");
+  const pct = document.getElementById("zoom-pct");
+  let atual = null; // { svg, marcador, estilo, w, h }
+  let escala = 1;
+
+  function aplicar() {
+    if (!atual) return;
+    atual.svg.style.width = Math.round(atual.w * escala) + "px";
+    atual.svg.style.height = Math.round(atual.h * escala) + "px";
+    pct.textContent = Math.round(escala * 100) + "%";
+  }
+  function ajuste() {
+    const aw = area.clientWidth - 48, ah = area.clientHeight - 48;
+    return Math.max(0.2, Math.min(aw / atual.w, ah / atual.h));
+  }
+  function zoom(nova, cx, cy) {
+    if (!atual) return;
+    nova = Math.min(4, Math.max(0.2, nova));
+    const r = area.getBoundingClientRect();
+    const px = (cx ?? r.width / 2), py = (cy ?? r.height / 2);
+    const fx = (area.scrollLeft + px) / area.scrollWidth, fy = (area.scrollTop + py) / area.scrollHeight;
+    escala = nova; aplicar();
+    area.scrollLeft = fx * area.scrollWidth - px;
+    area.scrollTop = fy * area.scrollHeight - py;
+  }
+  function abrir() {
+    if (atual) return;
+    const svg = document.getElementById("diagrama");
+    const vb = svg.viewBox.baseVal;
+    const marcador = document.createComment("svg");
+    svg.replaceWith(marcador);
+    atual = { svg, marcador, estilo: svg.getAttribute("style"), w: vb.width, h: vb.height };
+    palco.appendChild(svg);
+    overlay.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+    escala = Math.min(2, Math.max(1, ajuste()));
+    aplicar();
+    area.scrollLeft = 0; area.scrollTop = 0;
+    document.getElementById("zoom-fechar").focus();
+  }
+  function fechar() {
+    if (!atual) return;
+    const { svg, marcador, estilo } = atual;
+    if (estilo === null) svg.removeAttribute("style"); else svg.setAttribute("style", estilo);
+    marcador.replaceWith(svg);
+    overlay.hidden = true;
+    document.documentElement.style.overflow = "";
+    atual = null;
+    btnLupa.focus();
+  }
+
+  btnLupa.addEventListener("click", e => { e.stopPropagation(); abrir(); });
+  fig.addEventListener("click", abrir);
+
+  document.getElementById("zoom-mais").onclick = () => zoom(escala * 1.25);
+  document.getElementById("zoom-menos").onclick = () => zoom(escala / 1.25);
+  document.getElementById("zoom-ajustar").onclick = () => { escala = ajuste(); aplicar(); };
+  document.getElementById("zoom-real").onclick = () => zoom(1);
+  document.getElementById("zoom-fechar").onclick = fechar;
+  addEventListener("keydown", e => {
+    if (overlay.hidden) return;
+    if (e.key === "Escape") fechar();
+    else if (e.key === "+" || e.key === "=") zoom(escala * 1.25);
+    else if (e.key === "-") zoom(escala / 1.25);
+  });
+  area.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r = area.getBoundingClientRect();
+    zoom(escala * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  // Arrastar para mover (mouse); no toque, a rolagem nativa já move
+  let arr = null;
+  area.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    arr = { x: e.clientX, y: e.clientY, l: area.scrollLeft, t: area.scrollTop };
+    area.classList.add("arrastando"); area.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener("pointermove", e => {
+    if (!arr) return;
+    area.scrollLeft = arr.l - (e.clientX - arr.x);
+    area.scrollTop = arr.t - (e.clientY - arr.y);
+  });
+  const soltar = () => { arr = null; area.classList.remove("arrastando"); };
+  area.addEventListener("pointerup", soltar);
+  area.addEventListener("pointercancel", soltar);
+})();
+</script>
+
+</body></html>

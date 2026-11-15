@@ -32,7 +32,7 @@
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN15 | Fluxo de status da atividade: A FAZER → EM ANDAMENTO → EM REVISÃO → CONCLUÍDA; BLOQUEADA e CANCELADA podem ocorrer a partir de qualquer status não final; atividade concluída pode ser reaberta (volta para A FAZER). | RF20 |
+| RN15 | Fluxo de status da atividade: A FAZER → EM ANDAMENTO → CONCLUÍDA; atividade concluída pode ser reaberta e passa para REFAZER, de onde é retomada para EM ANDAMENTO. BLOQUEADA e CANCELADA podem ocorrer a partir de qualquer status não final (A FAZER, EM ANDAMENTO, REFAZER). Ao bloquear, o sistema guarda o status anterior; ao desbloquear, a atividade volta exatamente a esse status. BLOQUEADA também pode ser cancelada. CANCELADA é final. | RF20 |
 | RN16 | Delegar exige a permissão `ATIVIDADE_DELEGAR`; o responsável deve ser usuário ativo do mesmo escritório. | RF19 |
 | RN17 | Atividade delegada gera notificação ao responsável (quando RF37 for implementado). | RF19, RF37 |
 

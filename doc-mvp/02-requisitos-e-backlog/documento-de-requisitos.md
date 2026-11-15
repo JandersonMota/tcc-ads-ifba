@@ -46,7 +46,7 @@
 |---|---|---|---|
 | RF18 | Gerenciar atividades (título, descrição, tipo, prioridade, prazo, cliente e processo vinculados) | Obrigatória | README |
 | RF19 | Delegar atividade a um usuário | Obrigatória | README |
-| RF20 | Alterar status da atividade (A fazer, Em andamento, Em revisão, Concluída, Bloqueada, Cancelada) | Obrigatória | README |
+| RF20 | Alterar status da atividade (A fazer, Em andamento, Concluída, Refazer, Bloqueada, Cancelada) | Obrigatória | README |
 | RF21 | Gerenciar equipes e delegar atividades a equipes | Desejável | README |
 | RF22 | Comentar em atividades | Desejável | README |
 | RF23 | Exibir histórico de alterações da atividade | Desejável | README |

@@ -1,0 +1,150 @@
+# Modelo de Dados
+
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 10/10/2026
+
+## 1. Regras gerais
+
+- Banco **PostgreSQL**; schema criado somente por **Flyway**.
+- Chaves primárias `UUID`.
+- Toda tabela de negócio tem `tenant_id UUID NOT NULL REFERENCES escritorio(id)`, índice iniciando por `tenant_id` e **RLS** (`ENABLE` + `FORCE`).
+- Chaves únicas de negócio incluem `tenant_id` (ex.: `UNIQUE (tenant_id, numero_cnj)`).
+- **Sem FK entre tabelas de módulos diferentes** (exceto `escritorio`); referência apenas pelo ID.
+- Valores monetários em `NUMERIC(15,2)`; datas/horas em `TIMESTAMPTZ`.
+- Colunas de controle: `created_at`, `updated_at`, `created_by`.
+
+## 2. Diagrama entidade-relacionamento (por módulo)
+
+```
+[escritorio]
+ escritorio ─────────────────────────────────────────── (referenciado por todas as tabelas)
+
+[identidade / autorizacao]
+ usuario >──── grupo ──< grupo_permissao
+    │
+    └──< permissao_individual
+
+[cliente]                      [processo]
+ cliente                        processo ──< processo_cliente (cliente_id)
+                                    │──< processo_advogado (usuario_id)
+                                    │──< parte
+                                    │──< movimentacao
+                                    │──< prazo           (a classificar)
+                                    └──< audiencia       (a classificar)
+
+[atividade]                                       [financeiro]
+ atividade (cliente_id, processo_id, usuario_id)  honorario (cliente_id, processo_id)
+    │──< atividade_comentario (desejável)         conta_receber ──< pagamento
+    └──< atividade_historico  (desejável)         conta_pagar   ──< pagamento
+ equipe ──< equipe_membro     (desejável)         receita / despesa
+                                                  categoria, centro_custo (desejáveis)
+
+[auditoria]           [notificacao]        [documento]       [Spring Modulith]
+ registro_auditoria    notificacao (des.)   documento (des.)  event_publication
+```
+
+`──<` = um para muitos. IDs de outros módulos (ex.: `cliente_id` em `processo_cliente`) não têm FK.
+
+> Nomes técnicos permanecem em inglês: a coluna de isolamento `tenant_id`, as colunas de controle (`created_at`, `updated_at`, `created_by`) e a tabela `event_publication`, gerenciada pelo Spring Modulith.
+
+## 3. Tabelas
+
+### escritorio
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id | UUID PK | |
+| nome | VARCHAR(200) | |
+| plano | VARCHAR(20) | `FREE` no MVP |
+| ativo | BOOLEAN | |
+| created_at | TIMESTAMPTZ | |
+
+`escritorio` não tem RLS por `tenant_id`; o acesso fica restrito aos módulos `escritorio` e `identidade`.
+
+### usuario
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id | UUID PK | |
+| tenant_id | UUID | |
+| grupo_id | UUID | grupo do usuário |
+| nome | VARCHAR(200) | |
+| email | VARCHAR(254) | único na plataforma (login) |
+| senha_hash | VARCHAR(255) | BCrypt/Argon2 |
+| proprietario | BOOLEAN | único `true` por tenant |
+| ativo | BOOLEAN | |
+
+> O login acontece antes de existir tenant no contexto: a busca por e-mail é uma exceção controlada no módulo `identidade`.
+
+### grupo / grupo_permissao / permissao_individual
+| Tabela | Colunas principais |
+|---|---|
+| grupo | id, tenant_id, nome, padrao (BOOLEAN) |
+| grupo_permissao | tenant_id, grupo_id, permissao (VARCHAR) — PK (grupo_id, permissao) |
+| permissao_individual | tenant_id, usuario_id, permissao, tipo (`CONCEDIDA`/`REVOGADA`) |
+
+### cliente
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id, tenant_id | UUID | |
+| tipo | VARCHAR(2) | `PF` / `PJ` |
+| nome | VARCHAR(200) | nome ou razão social |
+| documento | VARCHAR(14) | CPF/CNPJ sem máscara; `UNIQUE (tenant_id, documento)` |
+| email, telefone | VARCHAR | |
+| endereco | JSONB ou colunas | a definir |
+
+### processo e relacionadas
+| Tabela | Colunas principais |
+|---|---|
+| processo | id, tenant_id, numero_cnj (`UNIQUE (tenant_id, numero_cnj)`), tribunal, comarca, vara, classe, assunto, valor_causa, data_distribuicao, status |
+| processo_cliente | tenant_id, processo_id, cliente_id |
+| processo_advogado | tenant_id, processo_id, usuario_id |
+| parte | id, tenant_id, processo_id, nome, tipo_pessoa, documento, polo (`ATIVO`/`PASSIVO`/`TERCEIRO`) |
+| movimentacao | id, tenant_id, processo_id, data, descricao, origem (`MANUAL`) |
+| prazo | id, tenant_id, processo_id, responsavel_id, data_inicio, data_fim, prioridade, status |
+| audiencia | id, tenant_id, processo_id, tipo, data_hora, local, responsavel_id, observacoes |
+
+### atividade
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id, tenant_id | UUID | |
+| titulo, descricao, tipo | VARCHAR/TEXT | |
+| status | VARCHAR(20) | A_FAZER, EM_ANDAMENTO, CONCLUIDA, REFAZER, BLOQUEADA, CANCELADA |
+| status_anterior | VARCHAR(20) | status antes do bloqueio; preenchido só quando status = BLOQUEADA (RN15) |
+| prioridade | VARCHAR(10) | ALTA, MEDIA, BAIXA |
+| criador_id, responsavel_id, equipe_id | UUID | |
+| cliente_id, processo_id | UUID | sem FK (outros módulos) |
+| prazo | DATE | |
+
+### financeiro (tabelas)
+| Tabela | Colunas principais |
+|---|---|
+| honorario | id, tenant_id, cliente_id, processo_id, tipo (`FIXO`/`PARCELADO`/`POR_ETAPA`), valor, descricao |
+| conta_receber | id, tenant_id, cliente_id, honorario_id, descricao, valor, vencimento, status |
+| conta_pagar | id, tenant_id, fornecedor, descricao, valor, vencimento, status |
+| pagamento | id, tenant_id, tipo (`RECEBIMENTO`/`PAGAMENTO`), conta_id, data, valor, forma (PIX, boleto, cartão, dinheiro, transferência) |
+| receita | id, tenant_id, descricao, valor, data, pagamento_id (opcional) |
+| despesa | id, tenant_id, descricao, valor, data, pagamento_id (opcional) |
+
+### registro_auditoria
+| Coluna | Tipo |
+|---|---|
+| id | UUID |
+| tenant_id | UUID |
+| usuario_id | UUID |
+| acao | VARCHAR(30) |
+| entidade / entidade_id | VARCHAR(60) / UUID |
+| ocorrido_em | TIMESTAMPTZ |
+| dados_alterados | JSONB (antes/depois) |
+
+Somente `INSERT` (sem permissão de `UPDATE`/`DELETE` para o usuário da aplicação).
+
+## 4. Ordem prevista das migrações
+
+```
+V1__criar_escritorio.sql
+V2__criar_usuario.sql              (usuario, grupos, permissões)
+V3__criar_cliente.sql
+V4__criar_processo.sql             (processo, envolvidos, movimentações)
+V5__criar_atividade.sql
+V6__criar_financeiro.sql
+V7__criar_registro_auditoria.sql
+V8__create_event_publication.sql   (tabela técnica do Spring Modulith)
+```

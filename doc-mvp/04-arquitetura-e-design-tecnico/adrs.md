@@ -1,0 +1,155 @@
+# Registros de Decisão de Arquitetura (ADRs)
+
+> **Escopo:** MVP (TCC) · **Atualizado em:** 27/10/2026
+
+Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
+
+---
+
+<a id="adr-001"></a>
+
+## ADR-001 – Monólito modular com DDD e Hexagonal
+**Status:** Aceita
+
+**Contexto:** MVP de TCC desenvolvido por uma pessoa, com prazo acadêmico, mas com intenção de evoluir para produto comercial.
+
+**Decisão:** monólito modular (um deploy), DDD e arquitetura hexagonal por módulo. Microsserviços somente quando houver justificativa real.
+
+**Consequências:** (+) simples de desenvolver, testar e implantar; (+) fronteiras permitem extração futura. (−) exige disciplina e verificação automática das fronteiras (ADR-008).
+
+---
+
+<a id="adr-002"></a>
+
+## ADR-002 – Multi-tenancy com schema compartilhado e `tenant_id`
+**Status:** Aceita
+
+**Contexto:** isolamento entre escritórios é o principal diferencial do MVP.
+
+| Alternativa | Avaliação |
+|---|---|
+| Schema compartilhado + `tenant_id` | ✅ Escolhida |
+| Schema por tenant | Complica Flyway, testes e operação |
+| Banco por tenant | Excessivo para o MVP |
+
+**Decisão:** toda tabela de negócio tem `tenant_id`; Hibernate `@TenantId` filtra as consultas; o tenant vem **sempre do JWT**.
+
+**Consequências:** (+) uma única migração para todos; (+) operação simples. (−) um erro de filtro poderia vazar dados → mitigado pelo ADR-003.
+
+---
+
+<a id="adr-003"></a>
+
+## ADR-003 – Row-Level Security como segunda camada
+**Status:** Aceita
+
+**Contexto:** o filtro da aplicação não cobre consultas nativas nem erros de desenvolvimento.
+
+**Decisão:** políticas de RLS (`ENABLE` + `FORCE`) em toda tabela de negócio, usando `current_setting('app.tenant_id')`, definido por transação com `set_config(..., true)`. A aplicação conecta com usuário sem `BYPASSRLS`.
+
+**Consequências:** (+) o banco impede acesso cruzado mesmo sem `WHERE tenant_id`. (−) toda transação precisa definir o tenant; consumidores de eventos também; testes precisam de PostgreSQL real.
+
+---
+
+<a id="adr-004"></a>
+
+## ADR-004 – Flyway para versionamento do schema
+**Status:** Aceita
+
+**Decisão:** o schema é criado somente por migrações Flyway (`V{n}__descricao.sql`), incluindo as políticas de RLS. `spring.jpa.hibernate.ddl-auto=validate`.
+
+**Consequências:** (+) schema reprodutível e versionado. (−) toda mudança exige migração; migrações aplicadas não podem ser editadas.
+
+---
+
+<a id="adr-005"></a>
+
+## ADR-005 – Comunicação entre módulos: API pública + eventos
+**Status:** Aceita
+
+**Decisão:** chamada síncrona pela API pública (interface no pacote raiz do módulo) quando a resposta é necessária; eventos de domínio para efeitos colaterais, com `@ApplicationModuleListener` e **Event Publication Registry** do Spring Modulith. Módulos não acessam tabelas uns dos outros.
+
+**Consequências:** (+) baixo acoplamento; eventos não se perdem. (−) consistência eventual nos efeitos colaterais; eventos precisam carregar `tenantId`.
+
+---
+
+<a id="adr-006"></a>
+
+## ADR-006 – Backup e exportação unificados em `portabilidade`
+**Status:** Aceita
+
+**Contexto:** "backup completo" no sistema refere-se aos dados do escritório (tenant). Em schema compartilhado, isso é uma exportação.
+
+**Decisão:** um módulo `portabilidade` para backup e exportação do escritório, obtendo dados pela API pública dos módulos. Backup do banco inteiro é responsabilidade de infraestrutura (`pg_dump`/snapshot).
+
+**Consequências:** (+) sem duplicação; respeita as fronteiras. (−) cada módulo precisa expor uma operação de exportação por tenant.
+
+---
+
+<a id="adr-007"></a>
+
+## ADR-007 – Auditoria por listener de eventos
+**Status:** Aceita
+
+**Alternativas:** listener de eventos de domínio **(escolhida)** ou Hibernate Envers.
+
+**Decisão:** o módulo `auditoria` consome eventos e grava em `registro_auditoria` (`tenant_id`, usuário, ação, entidade, data/hora, dados alterados em JSONB), somente inserção.
+
+**Consequências:** (+) mesmo mecanismo da comunicação entre módulos; auditoria de negócio, não só de tabela. (−) cada operação relevante precisa publicar evento com dados antes/depois.
+
+---
+
+<a id="adr-008"></a>
+
+## ADR-008 – Verificação de fronteiras com Spring Modulith
+**Status:** Aceita
+
+**Decisão:** teste `ApplicationModules.of(TccBackendAdsIfbaApplication.class).verify()` no build; ArchUnit para regras adicionais (domínio sem dependência de adaptadores; controllers apenas em `adaptador.entrada.web`).
+
+**Consequências:** (+) violações quebram o build. (−) exige expor APIs públicas explicitamente.
+
+---
+
+<a id="adr-009"></a>
+
+## ADR-009 – DDD pragmático
+**Status:** Aceita
+
+**Decisão:** DDD tático completo em `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro`; estrutura simplificada em `cliente`, categorias, `identidade`, `documento`, `notificacao`, `auditoria`, `portabilidade`.
+
+**Consequências:** (+) esforço concentrado onde há regras ricas. (−) dois padrões de estrutura no projeto.
+
+---
+
+<a id="adr-010"></a>
+
+## ADR-010 – Stack Java 25 + Maven + Spring Boot + PostgreSQL
+**Status:** Aceita
+
+**Decisão:** Java 25 (LTS), Maven 3.10.0 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.1.2, Spring Data JPA, Spring Modulith 2.1.1, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr; as versões de Hibernate (7.4), Spring Security (7.1), Flyway (12.4), JUnit (6.0) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.1.2. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
+
+**Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (ArchUnit, SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente.
+
+---
+
+<a id="adr-011"></a>
+
+## ADR-011 – Documentação da API com SpringDoc OpenAPI
+**Status:** Aceita
+
+**Contexto:** a [Especificação da API](especificacao-da-api.md) define convenções e o mapa de endpoints, mas a especificação definitiva precisa acompanhar o código, servir ao frontend e permitir testar a API na demonstração.
+
+**Decisão:** gerar a especificação OpenAPI 3 a partir dos controllers com **SpringDoc OpenAPI 3.2.0** (`springdoc-openapi-starter-webmvc-ui`), com Swagger UI configurado para autenticação Bearer (JWT). As rotas `/v3/api-docs/**` e `/swagger-ui/**` ficam liberadas nos perfis `local` e `demo` e desativadas em produção (`springdoc.api-docs.enabled=false`).
+
+**Consequências:** (+) documentação sempre igual ao código; (+) facilita a integração com o frontend e a apresentação à banca. (−) exposição indevida da API se a configuração de produção não for aplicada.
+
+---
+
+## Decisões pendentes
+
+| Tema | Opções | Responsável |
+|---|---|---|
+| Framework do frontend | *a levantar* | Autor |
+| Emissor do JWT | Próprio (`JwtEncoder`) / Spring Authorization Server | Autor |
+| Formato do backup/exportação | JSON / CSV em ZIP | Autor |
+| Hospedagem da demonstração | *a levantar* | Autor |
