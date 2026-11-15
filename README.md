@@ -374,7 +374,7 @@ src/
 ```
 
 ## Backend
-Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), gerado pelo Spring Initializr (Group `br.com.juridora`, Artifact `tcc-backend-ads-ifba`, Package name `br.com.juridora`, Jar, YAML). A classe principal `TccBackendAdsIfbaApplication` fica no pacote raiz, e cada subpacote direto é um módulo do Spring Modulith.
+Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), gerado pelo Spring Initializr (Group `br.com.juridora`, Artifact `juridora-api`, Package name `br.com.juridora`, Jar, YAML). A classe principal `JuridoraApiApplication` fica no pacote raiz, e cada subpacote direto é um módulo do Spring Modulith.
 ```
 src/main/java/br/com/juridora
 │

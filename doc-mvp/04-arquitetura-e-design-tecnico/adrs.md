@@ -104,7 +104,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-008 – Verificação de fronteiras com Spring Modulith
 **Status:** Aceita
 
-**Decisão:** teste `ApplicationModules.of(TccBackendAdsIfbaApplication.class).verify()` no build; ArchUnit para regras adicionais (domínio sem dependência de adaptadores; controllers apenas em `adaptador.entrada.web`).
+**Decisão:** teste `ApplicationModules.of(JuridoraApiApplication.class).verify()` no build; ArchUnit para regras adicionais (domínio sem dependência de adaptadores; controllers apenas em `adaptador.entrada.web`).
 
 **Consequências:** (+) violações quebram o build. (−) exige expor APIs públicas explicitamente.
 

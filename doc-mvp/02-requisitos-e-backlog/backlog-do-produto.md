@@ -34,10 +34,26 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | HU03 | Como desenvolvedor, quero a infraestrutura de tenant (`TenantContext`, `@TenantId`, `set_config` + RLS) para isolar os dados desde a primeira tabela. | 8 |
 | HU04 | Como desenvolvedor, quero um pipeline de CI que execute `mvn verify` a cada push para garantir que testes e verificação de módulos passem. | 2 |
 
+**HU01 – Critérios de aceitação**
+- Dado o repositório clonado com JDK 25, quando executo `./mvnw verify`, então o build compila e os testes passam (Maven Wrapper 3.10.0, Spring Boot 4.1.2, Spring Modulith 2.1.1).
+- Dado os 12 módulos previstos (`compartilhado` e os módulos de negócio), quando o `ModularidadeTest` executa `ApplicationModules.verify()`, então todos são detectados e não há ciclos nem acesso a pacotes internos de outro módulo.
+- Dado as regras de camadas do ADR de verificação de arquitetura, quando o teste ArchUnit executa, então o domínio não depende de adaptadores e controllers existem apenas em `adaptador.entrada.web`.
+
+**HU02 – Critérios de aceitação**
+- Dado o Docker em execução, quando executo `docker compose -f docker/docker-compose.yml up -d`, então o contêiner `juridora-postgres` (PostgreSQL 18) fica saudável, com os usuários `app_owner` e `app_user` criados (ambos sem `SUPERUSER` e sem `BYPASSRLS`).
+- Dado a aplicação iniciada com o perfil `local`, quando ela sobe, então o Flyway aplica as migrações como `app_owner`, a aplicação conecta como `app_user` e o Hibernate apenas valida o schema (`ddl-auto: validate`).
+- Dado o usuário `app_user`, quando tenta criar ou alterar tabelas, então recebe erro de permissão.
+
 **HU03 – Critérios de aceitação**
 - Dado dois escritórios com dados, quando o usuário do escritório A consulta pela aplicação, então só recebe dados de A.
 - Dado `app.tenant_id` de A, quando uma consulta SQL nativa sem `WHERE tenant_id` é executada, então só retorna linhas de A.
 - Dado nenhum tenant definido, quando uma consulta é executada, então nenhuma linha é retornada.
+
+**HU04 – Critérios de aceitação**
+- Dado um push ou pull request, quando o GitHub Actions executa, então roda `./mvnw verify` com JDK 25 (incluindo Testcontainers e `ApplicationModules.verify()`).
+- Dado um teste falhando, quando o CI executa, então o workflow falha e o pull request indica a falha.
+- Dado o CI concluído, então os relatórios de testes e de cobertura (JaCoCo) ficam disponíveis como artefatos.
+- O Dependabot verifica semanalmente as dependências Maven e as actions do GitHub.
 
 ### EP02 – Identidade e escritório
 
