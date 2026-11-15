@@ -6,7 +6,7 @@
 
 | Parte interessada | Papel | Interesse principal | Influência | Envolvimento |
 |---|---|---|---|---|
-| Autor do TCC (desenvolvedor) | Concepção, desenvolvimento, documentação | Entregar o MVP e aprovar o TCC | Alta | Contínuo |
+| Autor do TCC (Janderson de Jesus Teixeira Mota) | Concepção, desenvolvimento, documentação | Entregar o MVP e aprovar o TCC | Alta | Contínuo |
 | Orientador – IFBA (Professor João Manoel Andrade Moreira) | Orientação acadêmica | Qualidade técnica e metodológica do trabalho | Alta | Reuniões de orientação |
 | Banca avaliadora – IFBA | Avaliação final | Relevância, fundamentação e demonstração do MVP | Alta | Defesa |
 | Coordenador do curso ADS – IFBA (Professor Bruno dos Santos Silva) | Regras e prazos do TCC | Cumprimento do regulamento | Média | Marcos do calendário |
@@ -15,6 +15,7 @@
 | Clientes do escritório e partes processuais | Titulares de dados pessoais | Privacidade e sigilo | Baixa (direta) / Alta (legal) | Indireto (LGPD) |
 | ANPD / OAB | Regulação | Conformidade com LGPD e sigilo profissional | Alta (legal) | Indireto |
 
+- **Autor:** Janderson de Jesus Teixeira Mota
 - **Orientador:** Professor João Manoel Andrade Moreira
 - **Coordenador do curso:** Professor Bruno dos Santos Silva
 - **Banca:** *a preencher*
@@ -36,6 +37,6 @@ PODER  Alto │ Manter satisfeito   │ Gerenciar de perto
 | Com quem | Como | Frequência |
 |---|---|---|
 | Orientador (Prof. João Manoel Andrade Moreira) | Reunião de orientação + relatório de andamento | *a definir* (sugestão: quinzenal) ⚠️ |
-| Banca | Documento do TCC + demonstração do MVP | Na defesa |
+| Banca | Relatório técnico + demonstração do MVP | Na defesa |
 | Usuários (advogados) | Entrevistas e testes de usabilidade ⚠️ | Ao fim das fases de requisitos e de UX |
 | Público geral | Repositório GitHub `tcc-ads-ifba` | Contínuo |

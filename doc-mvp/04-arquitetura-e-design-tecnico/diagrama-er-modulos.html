@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>Diagrama ER por Módulo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: cabeçalho curto, diagrama largo em contêiner rolável, legenda e regras abaixo. */
+:root {
+  --bg: #F3F5F8;
+  --surface: #FFFFFF;
+  --panel: #E9EDF3;
+  --ink: #18212D;
+  --muted: #5A6677;
+  --line: #8592A4;
+  --accent: #2C55C7;
+  --accent-soft: #DCE5FA;
+  --amber: #A46A12;
+  --amber-soft: #FBEFD9;
+  --tech: #6B5BA8;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151B; --surface: #1A2029; --panel: #161B23; --ink: #E3E8EF; --muted: #97A2B2;
+    --line: #5E6B7D; --accent: #86A6FF; --accent-soft: #24304D; --amber: #E3AE55; --amber-soft: #3A2E1A;
+    --tech: #B3A5F0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151B; --surface: #1A2029; --panel: #161B23; --ink: #E3E8EF; --muted: #97A2B2;
+  --line: #5E6B7D; --accent: #86A6FF; --accent-soft: #24304D; --amber: #E3AE55; --amber-soft: #3A2E1A;
+  --tech: #B3A5F0; color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-block: 32px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 28px;
+}
+header { display: grid; gap: 8px; }
+.eyebrow {
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); font-weight: 500;
+}
+h1 {
+  margin: 0; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.15;
+  font-weight: 600; text-wrap: balance; letter-spacing: -.01em;
+}
+.lead { margin: 0; max-width: 68ch; color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: .92em; }
+
+.figure {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+  border-radius: 8px;
+  overflow-x: auto;
+  min-width: 0;
+}
+.figure svg { display: block; width: 100%; min-width: 980px; height: auto; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* SVG */
+.mod { fill: var(--panel); stroke: none; }
+.mod-label { font: 600 11px var(--font-sans); letter-spacing: .09em; fill: var(--accent); text-transform: uppercase; }
+.ent rect.box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.ent text.name { font: 600 13px var(--font-mono); fill: var(--ink); }
+.ent.des rect.box { stroke: var(--line); stroke-dasharray: 5 4; }
+.ent.des text.name { fill: var(--muted); font-weight: 400; }
+.ent.acl rect.box { stroke: var(--amber); }
+.ent.tech rect.box { stroke: var(--tech); }
+.ent.tech text.name { fill: var(--tech); }
+.ent.root rect.box { stroke: var(--accent); stroke-width: 2; }
+.ent.hl rect.box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.2; }
+.rel { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.rel.des { stroke-dasharray: 5 4; }
+.mk path { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.note { font: 400 11.5px var(--font-sans); fill: var(--muted); }
+.note.mono { font-family: var(--font-mono); font-size: 11px; }
+.chip { cursor: pointer; outline: none; }
+.chip rect { fill: transparent; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+.chip text { font: 400 11px var(--font-mono); fill: var(--accent); }
+.chip:hover rect, .chip:focus rect, .chip.on rect { fill: var(--accent-soft); stroke-dasharray: none; }
+.chip:focus-visible rect { stroke-width: 2; }
+.tag rect { fill: var(--amber-soft); stroke: none; }
+.tag text { font: 500 10.5px var(--font-sans); fill: var(--amber); }
+
+/* Legenda e regras */
+.below { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+.below > section { min-width: 0; display: grid; gap: 12px; align-content: start; }
+h2 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.legend li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+.legend svg { width: 64px; height: 28px; display: block; }
+.rules { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 65ch; }
+footer { font-size: 12.5px; color: var(--muted); }
+footer code { word-break: break-all; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Modelo de dados · MVP (TCC) · Rascunho v0.1</div>
+    <h1>Diagrama entidade-relacionamento por módulo</h1>
+    <p class="lead">Cada área cinza é um módulo. As linhas mostram relações um-para-muitos dentro do mesmo módulo. Entre módulos não há FK: a referência é feita só pelo ID, mostrada nos chips azuis. Passe o mouse ou toque num chip para ver a tabela de destino.</p>
+  </header>
+
+  <div class="figure">
+    <svg viewBox="0 0 1200 950" role="img" aria-labelledby="dgTitle">
+      <title id="dgTitle">Diagrama entidade-relacionamento do sistema de advocacia, agrupado por módulo</title>
+      <defs>
+        <marker id="many" class="mk" viewBox="0 0 14 14" refX="14" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0 7 L14 1 M0 7 L14 7 M0 7 L14 13 M2 1 V13"/>
+        </marker>
+        <marker id="one" class="mk" viewBox="0 0 14 14" refX="0" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M6 1 V13 M10 1 V13"/>
+        </marker>
+      </defs>
+
+      <!-- ESCRITORIO -->
+      <rect class="mod" x="20" y="20" width="1160" height="64" rx="6"/>
+      <g class="ent root" id="e-escritorio">
+        <rect class="box" x="40" y="34" width="150" height="36" rx="4"/>
+        <text class="name" x="52" y="57">escritorio</text>
+      </g>
+      <text class="mod-label" x="210" y="49">escritorio</text>
+      <text class="note" x="210" y="67">Referenciado por todas as tabelas de negócio via tenant_id. É a única FK permitida entre módulos. Não tem RLS própria.</text>
+
+      <!-- IDENTIDADE / AUTORIZACAO -->
+      <rect class="mod" x="20" y="104" width="360" height="340" rx="6"/>
+      <text class="mod-label" x="34" y="126">identidade / autorizacao</text>
+      <path class="rel" d="M220 178 H180" marker-start="url(#one)" marker-end="url(#many)"/>
+      <path class="rel" d="M110 196 V340" marker-start="url(#one)" marker-end="url(#many)"/>
+      <path class="rel" d="M290 196 V260" marker-start="url(#one)" marker-end="url(#many)"/>
+      <g class="ent" id="e-usuario">
+        <rect class="box" x="40" y="160" width="140" height="36" rx="4"/>
+        <text class="name" x="52" y="183">usuario</text>
+      </g>
+      <g class="ent" id="e-grupo">
+        <rect class="box" x="220" y="160" width="140" height="36" rx="4"/>
+        <text class="name" x="232" y="183">grupo</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="220" y="260" width="150" height="36" rx="4"/>
+        <text class="name" x="232" y="283">grupo_permissao</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="40" y="340" width="180" height="36" rx="4"/>
+        <text class="name" x="52" y="363">permissao_individual</text>
+      </g>
+      <text class="note" x="40" y="410">Cada usuário pertence a um grupo; o grupo</text>
+      <text class="note" x="40" y="426">dá as permissões e a individual concede ou revoga.</text>
+
+      <!-- CLIENTE -->
+      <rect class="mod" x="400" y="104" width="200" height="340" rx="6"/>
+      <text class="mod-label" x="414" y="126">cliente</text>
+      <g class="ent" id="e-cliente">
+        <rect class="box" x="425" y="160" width="150" height="36" rx="4"/>
+        <text class="name" x="437" y="183">cliente</text>
+      </g>
+      <text class="note" x="425" y="228">Referenciado só por ID em:</text>
+      <text class="note mono" x="425" y="248">processo_cliente</text>
+      <text class="note mono" x="425" y="266">atividade</text>
+      <text class="note mono" x="425" y="284">honorario</text>
+
+      <!-- PROCESSO -->
+      <rect class="mod" x="620" y="104" width="560" height="340" rx="6"/>
+      <text class="mod-label" x="634" y="126">processo</text>
+      <path class="rel" d="M795 273 H835 V168 H870" marker-start="url(#one)" marker-end="url(#many)"/>
+      <path class="rel" d="M795 273 H835 V214 H870" marker-end="url(#many)"/>
+      <path class="rel" d="M795 273 H835 V260 H870" marker-end="url(#many)"/>
+      <path class="rel" d="M795 273 H835 V306 H870" marker-end="url(#many)"/>
+      <path class="rel" d="M795 273 H835 V352 H870" marker-end="url(#many)"/>
+      <path class="rel" d="M795 273 H835 V398 H870" marker-end="url(#many)"/>
+      <g class="ent" id="e-processo">
+        <rect class="box" x="645" y="255" width="150" height="36" rx="4"/>
+        <text class="name" x="657" y="278">processo</text>
+      </g>
+      <text class="note" x="645" y="312">numero_cnj único</text>
+      <text class="note" x="645" y="328">por escritório</text>
+
+      <g class="ent">
+        <rect class="box" x="870" y="150" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="173">processo_cliente</text>
+        <g class="chip" tabindex="0" data-target="e-cliente" aria-label="cliente_id referencia a tabela cliente, sem FK">
+          <rect x="1058" y="158" width="80" height="20" rx="10"/>
+          <text x="1066" y="172">cliente_id</text>
+        </g>
+      </g>
+      <g class="ent">
+        <rect class="box" x="870" y="196" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="219">processo_advogado</text>
+        <g class="chip" tabindex="0" data-target="e-usuario" aria-label="usuario_id referencia a tabela usuario, sem FK">
+          <rect x="1058" y="204" width="80" height="20" rx="10"/>
+          <text x="1066" y="218">usuario_id</text>
+        </g>
+      </g>
+      <g class="ent">
+        <rect class="box" x="870" y="242" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="265">parte</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="870" y="288" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="311">movimentacao</text>
+      </g>
+      <g class="ent acl">
+        <rect class="box" x="870" y="334" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="357">prazo</text>
+        <g class="tag"><rect x="1044" y="342" width="94" height="20" rx="4"/><text x="1053" y="356">a classificar</text></g>
+      </g>
+      <g class="ent acl">
+        <rect class="box" x="870" y="380" width="280" height="36" rx="4"/>
+        <text class="name" x="882" y="403">audiencia</text>
+        <g class="tag"><rect x="1044" y="388" width="94" height="20" rx="4"/><text x="1053" y="402">a classificar</text></g>
+      </g>
+
+      <!-- ATIVIDADE -->
+      <rect class="mod" x="20" y="474" width="560" height="330" rx="6"/>
+      <text class="mod-label" x="34" y="496">atividade</text>
+      <path class="rel des" d="M325 562 H345 V538 H365" marker-start="url(#one)" marker-end="url(#many)"/>
+      <path class="rel des" d="M325 562 H345 V590 H365" marker-end="url(#many)"/>
+      <path class="rel des" d="M185 708 H365" marker-start="url(#one)" marker-end="url(#many)"/>
+      <g class="ent">
+        <rect class="box" x="45" y="530" width="280" height="64" rx="4"/>
+        <text class="name" x="57" y="554">atividade</text>
+        <g class="chip" tabindex="0" data-target="e-cliente" aria-label="cliente_id referencia a tabela cliente, sem FK">
+          <rect x="57" y="564" width="80" height="20" rx="10"/>
+          <text x="65" y="578">cliente_id</text>
+        </g>
+        <g class="chip" tabindex="0" data-target="e-processo" aria-label="processo_id referencia a tabela processo, sem FK">
+          <rect x="143" y="564" width="88" height="20" rx="10"/>
+          <text x="151" y="578">processo_id</text>
+        </g>
+        <g class="chip" tabindex="0" data-target="e-usuario" aria-label="usuario_id referencia a tabela usuario, sem FK">
+          <rect x="237" y="564" width="80" height="20" rx="10"/>
+          <text x="245" y="578">usuario_id</text>
+        </g>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="365" y="520" width="200" height="36" rx="4"/>
+        <text class="name" x="377" y="543">atividade_comentario</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="365" y="572" width="200" height="36" rx="4"/>
+        <text class="name" x="377" y="595">atividade_historico</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="45" y="690" width="140" height="36" rx="4"/>
+        <text class="name" x="57" y="713">equipe</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="365" y="690" width="200" height="36" rx="4"/>
+        <text class="name" x="377" y="713">equipe_membro</text>
+      </g>
+      <text class="note" x="45" y="776">Comentários, histórico e equipes são desejáveis no MVP.</text>
+
+      <!-- FINANCEIRO -->
+      <rect class="mod" x="600" y="474" width="580" height="330" rx="6"/>
+      <text class="mod-label" x="614" y="496">financeiro</text>
+      <path class="rel" d="M795 643 H850 V665 H905" marker-start="url(#one)" marker-end="url(#many)"/>
+      <path class="rel" d="M795 708 H850 V681 H905" marker-start="url(#one)" marker-end="url(#many)"/>
+      <g class="ent">
+        <rect class="box" x="625" y="530" width="230" height="64" rx="4"/>
+        <text class="name" x="637" y="554">honorario</text>
+        <g class="chip" tabindex="0" data-target="e-cliente" aria-label="cliente_id referencia a tabela cliente, sem FK">
+          <rect x="637" y="564" width="80" height="20" rx="10"/>
+          <text x="645" y="578">cliente_id</text>
+        </g>
+        <g class="chip" tabindex="0" data-target="e-processo" aria-label="processo_id referencia a tabela processo, sem FK">
+          <rect x="723" y="564" width="88" height="20" rx="10"/>
+          <text x="731" y="578">processo_id</text>
+        </g>
+      </g>
+      <g class="ent">
+        <rect class="box" x="885" y="530" width="130" height="36" rx="4"/>
+        <text class="name" x="897" y="553">receita</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="1030" y="530" width="130" height="36" rx="4"/>
+        <text class="name" x="1042" y="553">despesa</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="625" y="625" width="170" height="36" rx="4"/>
+        <text class="name" x="637" y="648">conta_receber</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="625" y="690" width="170" height="36" rx="4"/>
+        <text class="name" x="637" y="713">conta_pagar</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="905" y="655" width="150" height="36" rx="4"/>
+        <text class="name" x="917" y="678">pagamento</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="885" y="745" width="130" height="36" rx="4"/>
+        <text class="name" x="897" y="768">categoria</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="1030" y="745" width="130" height="36" rx="4"/>
+        <text class="name" x="1042" y="768">centro_custo</text>
+      </g>
+      <text class="note" x="625" y="776">Valores em NUMERIC(15,2).</text>
+
+      <!-- LINHA INFERIOR -->
+      <rect class="mod" x="20" y="834" width="275" height="100" rx="6"/>
+      <text class="mod-label" x="34" y="856">auditoria</text>
+      <g class="ent">
+        <rect class="box" x="40" y="870" width="180" height="36" rx="4"/>
+        <text class="name" x="52" y="893">registro_auditoria</text>
+      </g>
+      <text class="note" x="40" y="924">Somente INSERT</text>
+
+      <rect class="mod" x="315" y="834" width="275" height="100" rx="6"/>
+      <text class="mod-label" x="329" y="856">notificacao</text>
+      <g class="ent des">
+        <rect class="box" x="335" y="870" width="150" height="36" rx="4"/>
+        <text class="name" x="347" y="893">notificacao</text>
+      </g>
+      <text class="note" x="335" y="924">Desejável</text>
+
+      <rect class="mod" x="610" y="834" width="275" height="100" rx="6"/>
+      <text class="mod-label" x="624" y="856">documento</text>
+      <g class="ent des">
+        <rect class="box" x="630" y="870" width="150" height="36" rx="4"/>
+        <text class="name" x="642" y="893">documento</text>
+      </g>
+      <text class="note" x="630" y="924">Desejável</text>
+
+      <rect class="mod" x="905" y="834" width="275" height="100" rx="6"/>
+      <text class="mod-label" x="919" y="856">Spring Modulith</text>
+      <g class="ent tech">
+        <rect class="box" x="925" y="870" width="170" height="36" rx="4"/>
+        <text class="name" x="937" y="893">event_publication</text>
+      </g>
+      <text class="note" x="925" y="924">Tabela técnica, nome em inglês</text>
+    </svg>
+  </div>
+  <p class="hint">Em telas estreitas, role o diagrama para o lado.</p>
+
+  <div class="below">
+    <section>
+      <h2>Legenda</h2>
+      <ul class="legend">
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><path class="rel" d="M4 14 H60" marker-start="url(#one)" marker-end="url(#many)"/></svg>
+          <span>Um para muitos (<code>──&lt;</code>), com FK, dentro do mesmo módulo</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="chip"><rect x="2" y="4" width="60" height="20" rx="10"/><text x="10" y="18">ref_id</text></g></svg>
+          <span>ID de outro módulo, sem FK</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
+          <span>Tabela do MVP</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent des"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
+          <span>Desejável (pode ficar fora do MVP)</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent acl"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
+          <span>A classificar</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent tech"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
+          <span>Tabela técnica do framework</span>
+        </li>
+      </ul>
+    </section>
+    <section>
+      <h2>Regras que o diagrama segue</h2>
+      <ul class="rules">
+        <li>PostgreSQL, com schema criado somente pelo Flyway.</li>
+        <li>Chaves primárias <code>UUID</code>.</li>
+        <li>Toda tabela de negócio tem <code>tenant_id</code> com FK para <code>escritorio</code>, índice começando por <code>tenant_id</code> e RLS (<code>ENABLE</code> + <code>FORCE</code>).</li>
+        <li>Chaves únicas de negócio incluem <code>tenant_id</code>, como <code>UNIQUE (tenant_id, numero_cnj)</code>.</li>
+        <li>Sem FK entre tabelas de módulos diferentes, exceto <code>escritorio</code>.</li>
+        <li>Nomes técnicos ficam em inglês: <code>tenant_id</code>, <code>created_at</code>, <code>updated_at</code>, <code>created_by</code> e <code>event_publication</code>.</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>Fonte: <code>tcc-ads-ifba/doc-mvp/04-arquitetura-e-design-tecnico/modelo-de-dados.md</code>, seção 2.</footer>
+</div>
+
+<script>
+(function () {
+  var chips = document.querySelectorAll('svg .chip[data-target]');
+  function set(chip, on) {
+    var t = document.getElementById(chip.getAttribute('data-target'));
+    if (t) t.classList.toggle('hl', on);
+    chip.classList.toggle('on', on);
+  }
+  chips.forEach(function (c) {
+    c.addEventListener('mouseenter', function () { set(c, true); });
+    c.addEventListener('mouseleave', function () { set(c, false); });
+    c.addEventListener('focus', function () { set(c, true); });
+    c.addEventListener('blur', function () { set(c, false); });
+  });
+})();
+</script>
+
+</body>
+</html>

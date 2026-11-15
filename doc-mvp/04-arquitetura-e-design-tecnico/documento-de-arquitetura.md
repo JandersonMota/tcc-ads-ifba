@@ -39,7 +39,7 @@ Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividade
 |---|---|---|
 | Aplicação web (SPA) | Framework a definir | Interface do usuário; consome a REST API |
 | Aplicação backend | Java 25, Spring Boot 4.1.2, Spring Modulith 2.1.1 | REST API (documentada com SpringDoc OpenAPI), regras de negócio, segurança, eventos |
-| Banco de dados | PostgreSQL | Dados de todos os tenants (schema compartilhado + RLS), registro de eventos, auditoria |
+| Banco de dados | PostgreSQL 18 | Dados de todos os tenants (schema compartilhado + RLS), registro de eventos, auditoria |
 
 ```
 SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► PostgreSQL
@@ -66,7 +66,7 @@ SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► Po
 | `auditoria` | `registro_auditoria` | Simplificada | Eventos |
 | `portabilidade` | Backup e exportação do escritório | Simplificada | API pública dos demais |
 
-Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.leija` (um subpacote por módulo).
+Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.juridora` (um subpacote por módulo).
 
 ## 5. Pipeline de uma requisição
 

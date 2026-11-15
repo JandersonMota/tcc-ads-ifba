@@ -10,6 +10,8 @@
 
 **Aplicação acadêmica**: MVP utilizado como projeto de TCC em Análise e Desenvolvimento de Sistemas
 
+**Autor**: Janderson de Jesus Teixeira Mota
+
 # 📌 Problema
 Escritórios de advocacia precisam administrar informações jurídicas, atividades e informações financeiras, muitas vezes utilizando ferramentas separadas.
 
@@ -73,7 +75,7 @@ O sistema deverá:
 ```
 TCC
  │
- ├── Documento acadêmico
+ ├── Relatório técnico
  │
  └── MVP funcional
        │
@@ -92,7 +94,7 @@ TCC
 | Linguagem | [Java 25 (LTS)](https://www.oracle.com/br/java/technologies/downloads/#jdk25-windows) | ✅ Definido |
 | Build e dependências | [Maven 3.10.0](https://maven.apache.org/download.cgi) | ✅ Definido |
 | IDE | [IntelliJ IDEA](https://www.jetbrains.com/idea/download/?section=windows) | ✅ Definido |
-| Banco de dados | PostgreSQL | ✅ Definido |
+| Banco de dados | PostgreSQL 18 | ✅ Definido |
 | Migrações de banco | Flyway | ✅ Definido |
 | Framework backend | [Spring Boot](https://start.spring.io/) 4.1.2 | ✅ Definido |
 | Persistência | Spring Data JPA / Hibernate 7.4 | ✅ Definido (versão gerenciada pelo Spring Boot) |
@@ -372,9 +374,9 @@ src/
 ```
 
 ## Backend
-Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), gerado pelo Spring Initializr (Group `br.com.leija`, Artifact `tcc-backend-ads-ifba`, Package name `br.com.leija`, Jar, YAML). A classe principal `TccBackendAdsIfbaApplication` fica no pacote raiz, e cada subpacote direto é um módulo do Spring Modulith.
+Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), gerado pelo Spring Initializr (Group `br.com.juridora`, Artifact `tcc-backend-ads-ifba`, Package name `br.com.juridora`, Jar, YAML). A classe principal `TccBackendAdsIfbaApplication` fica no pacote raiz, e cada subpacote direto é um módulo do Spring Modulith.
 ```
-src/main/java/br/com/leija
+src/main/java/br/com/juridora
 │
 ├── compartilhado
 │   ├── dominio
@@ -490,7 +492,7 @@ Como funciona a comunicação Hexagonal:
 ```
 
 ## Banco de dados
-**PostgreSQL**.
+**PostgreSQL 18**.
 
 Motivos:
 - excelente suporte relacional;

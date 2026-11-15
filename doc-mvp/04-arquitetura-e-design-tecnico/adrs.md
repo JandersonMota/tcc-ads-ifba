@@ -126,7 +126,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-010 – Stack Java 25 + Maven + Spring Boot + PostgreSQL
 **Status:** Aceita
 
-**Decisão:** Java 25 (LTS), Maven 3.10.0 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.1.2, Spring Data JPA, Spring Modulith 2.1.1, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr; as versões de Hibernate (7.4), Spring Security (7.1), Flyway (12.4), JUnit (6.0) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.1.2. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
+**Decisão:** Java 25 (LTS), Maven 3.10.0 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.1.2, Spring Data JPA, Spring Modulith 2.1.1, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr; as versões de Hibernate (7.4), Spring Security (7.1), Flyway (12.4), JUnit (6.0) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.1.2. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
 
 **Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (ArchUnit, SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente.
 
