@@ -102,7 +102,7 @@ TCC
 | Autenticação/autorização | Spring Security 7.1 + JWT (OAuth2 Resource Server) | ⏳ Emissor do token a definir (próprio ou Spring Authorization Server) |
 | Documentação da API | SpringDoc OpenAPI 3.2.0 (Swagger UI) | ✅ Definido |
 | Observabilidade | Spring Boot Actuator | ✅ Definido |
-| Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit ainda a adicionar ao `pom.xml`) |
+| Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.4.2 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
 | Containers | Docker | ✅ Definido |
 | Frontend | — | ⏳ Framework a definir |
 

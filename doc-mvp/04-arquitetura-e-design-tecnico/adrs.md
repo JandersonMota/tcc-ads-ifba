@@ -128,7 +128,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 **Decisão:** Java 25 (LTS), Maven 3.10.0 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.1.2, Spring Data JPA, Spring Modulith 2.1.1, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr; as versões de Hibernate (7.4), Spring Security (7.1), Flyway (12.4), JUnit (6.0) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.1.2. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
 
-**Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (ArchUnit, SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente.
+**Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente. O ArchUnit não é declarado: vem pelo Spring Modulith, que o usa também em tempo de execução. Declará-lo com escopo `test` impediria a aplicação de subir.
 
 ---
 
@@ -142,6 +142,30 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 **Decisão:** gerar a especificação OpenAPI 3 a partir dos controllers com **SpringDoc OpenAPI 3.2.0** (`springdoc-openapi-starter-webmvc-ui`), com Swagger UI configurado para autenticação Bearer (JWT). As rotas `/v3/api-docs/**` e `/swagger-ui/**` ficam liberadas nos perfis `local` e `demo` e desativadas em produção (`springdoc.api-docs.enabled=false`).
 
 **Consequências:** (+) documentação sempre igual ao código; (+) facilita a integração com o frontend e a apresentação à banca. (−) exposição indevida da API se a configuração de produção não for aplicada.
+
+---
+
+<a id="adr-012"></a>
+
+## ADR-012 – Contexto de tenant com `ScopedValue` e RLS definido no início da transação
+**Status:** Aceita
+
+**Contexto:** a HU03 exige a infraestrutura de tenant antes do login (EP02), e o emissor do JWT ainda não foi definido. Além das requisições HTTP, os consumidores de eventos também precisam de tenant (ADR-003, ADR-005), e eles rodam fora da requisição, sem JWT.
+
+**Decisão:**
+- **`TenantContext`** (`compartilhado.infraestrutura.tenant`) guarda o tenant e o usuário da execução em um `ScopedValue` (Java 25). Os valores valem só dentro de `executarComo(tenant, usuario, ação)`, não vazam entre requisições nem entre threads e não podem ser trocados no meio da execução.
+- **Quem define o tenant é sempre um adaptador de entrada:** o filtro do Spring Security a partir da claim `tenant_id` do JWT validado (HU06), o listener de evento a partir de `EventoDominio#tenantId()`, ou o teste. Casos de uso e domínio só leem o tenant. O `TenantContext` não depende do emissor do JWT.
+- **Camada 1:** `TenantIdentifierResolver` informa o tenant ao Hibernate. As entidades estendem `EntidadeTenant` (`@TenantId`).
+- **Camada 2:** `TenantJpaTransactionManager` executa `set_config('app.tenant_id', …, true)` no início de **cada** transação.
+- **Falha segura:** sem tenant, o resolver usa um UUID inexistente e o `app.tenant_id` fica vazio. Consultas voltam vazias e inserções são rejeitadas.
+- **O tenant é definido antes da transação.** `executarComo` com transação já ativa lança exceção. Por isso controllers e listeners não são `@Transactional`, e os listeners que acessam dados usam `@Async @TransactionalEventListener` em vez de `@ApplicationModuleListener`.
+
+**Consequências:**
+- (+) Isolamento testável sem o emissor do JWT; a HU06 só acrescenta o filtro.
+- (+) A mesma infraestrutura serve HTTP, eventos e testes.
+- (+) O tenant não vaza entre conexões do pool, porque o `set_config` local termina com a transação.
+- (−) O acesso a dados precisa acontecer dentro de transação: métodos de consulta do Spring Data declarados na interface não são transacionais por padrão.
+- (−) Listeners não podem usar `@ApplicationModuleListener` quando acessam dados.
 
 ---
 

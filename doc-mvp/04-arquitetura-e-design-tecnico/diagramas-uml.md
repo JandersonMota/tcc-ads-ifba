@@ -268,7 +268,10 @@ classDiagram
     class TenantContext {
         <<compartilhado.infraestrutura>>
         +tenantAtual() UUID
+        +tenantOpcional() Optional~UUID~
         +usuarioAtual() UUID
+        +usuarioOpcional() Optional~UUID~
+        +executarComo(UUID tenant, UUID usuario, acao)
     }
     class Dinheiro {
         <<value object>>
@@ -282,7 +285,7 @@ classDiagram
         +tenantId() UUID
         +ocorridoEm() Instant
     }
-    note for TenantContext "tenant_id lido SOMENTE do JWT (RNF02)"
+    note for TenantContext "ScopedValue (ADR-012); tenant_id do JWT (RNF02),\ndefinido por adaptador de entrada antes da transação"
 ```
 
 ### 4.2 Escritório, identidade e autorização

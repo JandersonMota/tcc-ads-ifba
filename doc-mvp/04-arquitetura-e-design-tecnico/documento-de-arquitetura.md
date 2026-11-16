@@ -86,7 +86,7 @@ Requisição HTTPS
 
 | Tema | Decisão | Detalhe |
 |---|---|---|
-| Multi-tenancy | Schema compartilhado + `tenant_id` + `@TenantId` + RLS | [ADR-002](adrs.md#adr-002), [ADR-003](adrs.md#adr-003) |
+| Multi-tenancy | Schema compartilhado + `tenant_id` + `@TenantId` + RLS; `TenantContext` com `ScopedValue` e `set_config` no início da transação | [ADR-002](adrs.md#adr-002), [ADR-003](adrs.md#adr-003), [ADR-012](adrs.md#adr-012) |
 | Comunicação entre módulos | API pública síncrona + eventos de domínio com Event Publication Registry | [ADR-005](adrs.md#adr-005) |
 | Persistência | Spring Data JPA; schema por Flyway; `ddl-auto=validate` | [ADR-004](adrs.md#adr-004) |
 | Segurança | Spring Security + JWT; permissões no formato `RECURSO_ACAO` | [Política de Segurança](../10-seguranca-e-conformidade/politica-de-seguranca.md) |

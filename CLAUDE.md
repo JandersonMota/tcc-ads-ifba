@@ -22,8 +22,10 @@ Sistema de Gestão Jurídica SaaS multi-tenant para escritórios de advocacia (M
 - Um módulo só acessa outro pela API pública; nunca pelo `dominio` ou `adaptador` interno.
 - Efeitos colaterais entre módulos (notificação, auditoria) via eventos de domínio.
 - Schema do banco criado apenas por migrações Flyway (incluindo políticas de RLS), nunca pelo Hibernate.
-- DDD tático completo em `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro`; estrutura simplificada em `cliente`, categorias e `portabilidade`.
+- DDD tático completo em `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro`; estrutura simplificada em `identidade`, `cliente`, `documento`, `notificacao`, `auditoria`, `portabilidade` e cadastros auxiliares (categorias) (ADR-009).
 - Pacotes e módulos (backend e frontend) em **português**, minúsculas e sem acentos (ex.: `processo`, `notificacao`, `adaptador.entrada.web`).
 
 ## Regras do Sistema de Design
 Essas regras previnem as inconsistências visuais encontradas e corrigidas na auditoria de UI/UX. Siga-as rigorosamente ao escrever ou editar qualquer componente.
+
+> **Pendente:** as regras ainda não foram escritas nesta seção. Até lá, siga o [Guia de Interface](doc-mvp/03-ux-e-design/guia-de-interface.md). Não invente regras visuais.

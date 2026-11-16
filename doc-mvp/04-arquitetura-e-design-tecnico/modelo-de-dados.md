@@ -139,12 +139,16 @@ Somente `INSERT` (sem permissão de `UPDATE`/`DELETE` para o usuário da aplica�
 ## 4. Ordem prevista das migrações
 
 ```
-V1__criar_escritorio.sql
-V2__criar_usuario.sql              (usuario, grupos, permissões)
-V3__criar_cliente.sql
-V4__criar_processo.sql             (processo, envolvidos, movimentações)
-V5__criar_atividade.sql
-V6__criar_financeiro.sql
-V7__criar_registro_auditoria.sql
-V8__create_event_publication.sql   (tabela técnica do Spring Modulith)
+V1__criar_event_publication.sql    (tabela técnica do Spring Modulith)   ✅ implementada
+V2__criar_escritorio.sql                                                 ✅ implementada (HU03)
+V3__criar_usuario.sql              (usuario, grupos, permissões)
+V4__criar_cliente.sql
+V5__criar_processo.sql             (processo, envolvidos, movimentações)
+V6__criar_atividade.sql
+V7__criar_financeiro.sql
+V8__criar_registro_auditoria.sql
 ```
+
+A `event_publication` veio primeiro porque o Spring Modulith a exige para a aplicação subir (`ddl-auto: validate`). A ordem prevista das demais segue a dependência entre as tabelas. Migrações aplicadas não são renumeradas.
+
+Os testes de isolamento usam uma tabela própria, `registro_isolamento`, criada por `src/test/resources/db/migration-teste/V9999__criar_registro_isolamento.sql`. Ela segue o mesmo modelo de toda tabela de negócio (`tenant_id`, índice, colunas de controle e RLS) e não existe fora dos testes.
