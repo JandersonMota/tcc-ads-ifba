@@ -935,7 +935,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     participant J as JwtEncoder
 
     U-&gt;&gt;SPA: informa e-mail e senha
-    SPA-&gt;&gt;C: POST /api/auth/login
+    SPA-&gt;&gt;C: POST /api/autenticacao/login
     C-&gt;&gt;UC: executar(AutenticarCommand)
     UC-&gt;&gt;R: buscarPorEmail(email)
     Note over R: exceção controlada: login ocorre&lt;br/&gt;antes de existir tenant no contexto
@@ -969,7 +969,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     participant R as JpaProcessoRepository
     participant DB as PostgreSQL (RLS)
 
-    J-&gt;&gt;SEC: GET /api/processes/{id do Escritório B}&lt;br/&gt;Authorization: Bearer JWT
+    J-&gt;&gt;SEC: GET /api/processos/{id do Escritório B}&lt;br/&gt;Authorization: Bearer JWT
     SEC-&gt;&gt;SEC: valida assinatura e validade do JWT
     SEC-&gt;&gt;TC: tenant_id = A (lido do token)
     SEC-&gt;&gt;SEC: @PreAuthorize PROCESSO_VISUALIZAR
@@ -1001,7 +1001,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     participant N as NotificacaoListener
     participant AU as AuditoriaListener
 
-    G-&gt;&gt;C: POST /api/activities/{id}/delegate
+    G-&gt;&gt;C: POST /api/atividades/{id}/delegar
     Note over C: @PreAuthorize ATIVIDADE_DELEGAR
     C-&gt;&gt;UC: executar(DelegarAtividadeCommand)
     UC-&gt;&gt;ID: usuarioAtivo(responsavelId)
@@ -1037,7 +1037,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     participant EV as Event Publication Registry
     participant AU as AuditoriaListener
 
-    P-&gt;&gt;C: POST /api/finance/receivables/{id}/payments&lt;br/&gt;data, valor, forma
+    P-&gt;&gt;C: POST /api/financeiro/contas-receber/{id}/pagamentos&lt;br/&gt;data, valor, forma
     Note over C: @PreAuthorize FINANCEIRO_PAGAMENTO_REGISTRAR
     C-&gt;&gt;UC: executar(RegistrarPagamentoCommand)
     UC-&gt;&gt;R: buscarPorId(contaId)

@@ -1,6 +1,6 @@
 # Documento de Arquitetura de Software
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 27/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 21/11/2026
 > **Fontes:** [`README.md`](../../README.md) (seção Arquitetura)
 
 Este documento organiza a arquitetura no modelo **C4** (contexto, contêineres, componentes). As decisões e suas justificativas estão nos [ADRs](adrs.md).
@@ -109,6 +109,6 @@ Requisição HTTPS
 
 - [x] Versão do Spring Boot: **4.1.2** (projeto gerado pelo Spring Initializr).
 - [ ] Framework do frontend.
-- [ ] Emissor do JWT: próprio (Spring Security + `JwtEncoder`) ou Spring Authorization Server.
+- [x] Emissor do JWT: **próprio**, com `JwtEncoder` e RS256 ([ADR-014](adrs.md#adr-014)).
 - [ ] Formato do arquivo de backup/exportação.
 - [ ] Provedor de hospedagem da demonstração.

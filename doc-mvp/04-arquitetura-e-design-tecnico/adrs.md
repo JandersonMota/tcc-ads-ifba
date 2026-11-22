@@ -1,6 +1,6 @@
 # Registros de Decisão de Arquitetura (ADRs)
 
-> **Escopo:** MVP (TCC) · **Atualizado em:** 27/10/2026
+> **Escopo:** MVP (TCC) · **Atualizado em:** 21/11/2026
 
 Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
 
@@ -169,11 +169,71 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 ---
 
+<a id="adr-013"></a>
+
+## ADR-013 – Cadastro de escritório sem JWT: tenant gerado pelo sistema antes da transação
+**Status:** Aceita
+
+**Contexto:** o cadastro (HU05, `POST /api/autenticacao/cadastro`) é público e cria o próprio tenant. Ainda não existe JWT, mas `usuario` e `grupo` têm `@TenantId` e RLS, e pela ADR-012 o tenant precisa estar definido antes de a transação começar.
+
+**Decisão:**
+- O serviço de aplicação `CadastroEscritorioServico` (módulo `identidade`) **não é transacional**. Ele valida os dados, calcula o hash da senha, gera o `escritorioId` (`UUID.randomUUID()`) e chama `TenantContext.executarComo(escritorioId, null, …)`.
+- Só dentro desse escopo é chamado o bean `@Transactional` `CadastroEscritorioTransacional`, que grava escritório (`EscritorioApi`), grupos padrão (`AutorizacaoApi`) e Proprietário na mesma transação. Assim `@TenantId` e `set_config('app.tenant_id')` já valem para o escritório novo, e o RLS aceita as inserções.
+- O tenant continua sem vir da requisição (RNF02): um `tenantId` enviado no corpo é ignorado.
+- A unicidade do e-mail é garantida pela restrição `uk_usuario_email`, que vale para a tabela inteira mesmo com RLS. A violação desfaz a transação e vira `409`.
+
+**Consequências:**
+- (+) Nenhuma exceção ao RLS: o cadastro grava como qualquer caso de uso, só que com o tenant gerado pelo sistema.
+- (+) Tudo ou nada: com e-mail repetido não sobra escritório nem grupo.
+- (−) `created_by` fica nulo nos registros do cadastro, porque ainda não há usuário no contexto.
+- (−) O `409` revela que um e-mail existe (exigido pelo critério 2 da HU05); mitigar com limite de requisições.
+
+---
+
+## ADR-014 – Emissor do JWT: a própria aplicação, com `JwtEncoder`
+**Status:** Aceita (decisão do autor, 21/11/2026)
+
+**Contexto:** o login (HU06, RF02) precisa emitir um token com o `tenant_id` (RNF02). As opções registradas eram um emissor próprio (Spring Security + `JwtEncoder`) ou o Spring Authorization Server. A Especificação da API já previa `POST /api/autenticacao/login` com e-mail e senha em JSON.
+
+**Decisão:**
+- O módulo `identidade` emite o token no login, por uma porta (`EmissorToken`) implementada com o `JwtEncoder` do Spring Security. A mesma aplicação valida o token com o OAuth2 Resource Server.
+- Assinatura **RS256**: a chave privada só assina e a pública só valida. As duas vêm de variável de ambiente (`JWT_CHAVE_PRIVADA`, `JWT_CHAVE_PUBLICA`, em PEM). Sem elas (perfil `local` e testes), um par temporário é gerado na inicialização.
+- Validade de **15 minutos**, sem *refresh token* no MVP.
+- Claims: `iss`, `sub` (usuário), `tenant_id`, `proprietario`, `permissoes`, `iat`, `exp` e `jti`.
+- Nas requisições, o `TenantDoTokenFiltro` lê `tenant_id` e `sub` do token **já validado** e define o tenant (ADR-012). O Spring Security nega por padrão: só cadastro, login, documentação da API e `/actuator/health` são públicos.
+
+**Alternativa descartada:** Spring Authorization Server. Ele não oferece login por e-mail e senha via JSON (o grant `password` foi removido no OAuth 2.1). Exigiria o fluxo *Authorization Code* com tela de login no servidor, mudando o contrato da API e o frontend, além de mais configuração para um único cliente.
+
+**Consequências:**
+- (+) Contrato simples (`POST` com JSON) e testável de ponta a ponta com Testcontainers.
+- (+) Com RS256, um módulo extraído no futuro valida o token só com a chave pública.
+- (−) Permissões no token só mudam no próximo login (até 15 minutos de atraso).
+- (−) Token *stateless*: o logout (HU07) precisa de uma lista de `jti` revogados.
+- (−) Sem as variáveis de ambiente, os tokens deixam de valer a cada reinício (aceitável fora de produção).
+
+---
+
+## ADR-015 – Login sem tenant: função `SECURITY DEFINER` para a credencial
+**Status:** Aceita
+
+**Contexto:** no login ainda não se sabe o escritório do usuário. A tabela `usuario` tem RLS com `FORCE`, então nenhuma consulta sem tenant devolve linhas, nem para o dono da tabela. A aplicação conecta como `app_user`, sem `BYPASSRLS` (ADR-003).
+
+**Decisão:**
+- Migração `V5__criar_funcao_credencial_login.sql`: função `credencial_por_email(email)`, `SECURITY DEFINER`, dona `app_owner`, com `search_path` fixo. Ela devolve **só** `id`, `tenant_id`, `senha_hash` e `ativo` de um único e-mail.
+- Política `leitura_credencial_login` em `usuario`, `FOR SELECT TO app_owner USING (true)`. Ela vale só para o papel `app_owner`, e o `app_user` (que não é membro dele) só chega nesse papel executando a função.
+- Encontrada a credencial e conferida a senha, o resto do login roda normalmente dentro de `TenantContext.executarComo(tenant_id, …)`, sob RLS.
+
+**Consequências:**
+- (+) É a única exceção ao RLS, pequena, testada (`CredencialLoginIT`) e restrita ao módulo `identidade`.
+- (+) O `app_user` continua sem ler `usuario` sem tenant ou de outro escritório.
+- (−) Quem executar SQL como `app_user` consegue saber, e-mail por e-mail, se um usuário existe e o hash da senha dele. Mesmo nível de exposição do próprio login, que é protegido pelo bloqueio de tentativas.
+
+---
+
 ## Decisões pendentes
 
 | Tema | Opções | Responsável |
 |---|---|---|
 | Framework do frontend | *a levantar* | Autor |
-| Emissor do JWT | Próprio (`JwtEncoder`) / Spring Authorization Server | Autor |
 | Formato do backup/exportação | JSON / CSV em ZIP | Autor |
 | Hospedagem da demonstração | *a levantar* | Autor |

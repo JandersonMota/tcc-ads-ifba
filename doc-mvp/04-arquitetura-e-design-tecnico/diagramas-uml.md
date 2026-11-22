@@ -860,7 +860,7 @@ sequenceDiagram
     participant J as JwtEncoder
 
     U->>SPA: informa e-mail e senha
-    SPA->>C: POST /api/auth/login
+    SPA->>C: POST /api/autenticacao/login
     C->>UC: executar(AutenticarCommand)
     UC->>R: buscarPorEmail(email)
     Note over R: exceção controlada: login ocorre<br/>antes de existir tenant no contexto
@@ -899,7 +899,7 @@ sequenceDiagram
     participant R as JpaProcessoRepository
     participant DB as PostgreSQL (RLS)
 
-    J->>SEC: GET /api/processes/{id do Escritório B}<br/>Authorization: Bearer JWT
+    J->>SEC: GET /api/processos/{id do Escritório B}<br/>Authorization: Bearer JWT
     SEC->>SEC: valida assinatura e validade do JWT
     SEC->>TC: tenant_id = A (lido do token)
     SEC->>SEC: @PreAuthorize PROCESSO_VISUALIZAR
@@ -936,7 +936,7 @@ sequenceDiagram
     participant N as NotificacaoListener
     participant AU as AuditoriaListener
 
-    G->>C: POST /api/activities/{id}/delegate
+    G->>C: POST /api/atividades/{id}/delegar
     Note over C: @PreAuthorize ATIVIDADE_DELEGAR
     C->>UC: executar(DelegarAtividadeCommand)
     UC->>ID: usuarioAtivo(responsavelId)
@@ -976,7 +976,7 @@ sequenceDiagram
     participant EV as Event Publication Registry
     participant AU as AuditoriaListener
 
-    P->>C: POST /api/finance/receivables/{id}/payments<br/>data, valor, forma
+    P->>C: POST /api/financeiro/contas-receber/{id}/pagamentos<br/>data, valor, forma
     Note over C: @PreAuthorize FINANCEIRO_PAGAMENTO_REGISTRAR
     C->>UC: executar(RegistrarPagamentoCommand)
     UC->>R: buscarPorId(contaId)

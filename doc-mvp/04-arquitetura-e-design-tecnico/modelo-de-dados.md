@@ -1,6 +1,6 @@
 # Modelo de Dados
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 21/11/2026
 
 ## 1. Regras gerais
 
@@ -68,17 +68,21 @@
 | nome | VARCHAR(200) | |
 | email | VARCHAR(254) | único na plataforma (login) |
 | senha_hash | VARCHAR(255) | BCrypt/Argon2 |
-| proprietario | BOOLEAN | único `true` por tenant |
+| proprietario | BOOLEAN | único `true` por tenant (`ux_usuario_proprietario`, índice parcial) |
 | ativo | BOOLEAN | |
 
-> O login acontece antes de existir tenant no contexto: a busca por e-mail é uma exceção controlada no módulo `identidade`.
+`email` tem `UNIQUE (email)` (`uk_usuario_email`) e `CHECK (email = lower(email))`; `grupo_id` não tem FK (`grupo` é do módulo `autorizacao`). Migração `V3__criar_usuario.sql`.
+
+> O login acontece antes de existir tenant no contexto. A busca por e-mail é a única exceção ao RLS: a função `credencial_por_email(email)` (`SECURITY DEFINER`, dona `app_owner`) devolve só `id`, `tenant_id`, `senha_hash` e `ativo`, com a política `leitura_credencial_login` (`FOR SELECT TO app_owner`). Migração `V5__criar_funcao_credencial_login.sql` ([ADR-015](adrs.md#adr-015)).
 
 ### grupo / grupo_permissao / permissao_individual
 | Tabela | Colunas principais |
 |---|---|
 | grupo | id, tenant_id, nome, padrao (BOOLEAN) |
 | grupo_permissao | tenant_id, grupo_id, permissao (VARCHAR) — PK (grupo_id, permissao) |
-| permissao_individual | tenant_id, usuario_id, permissao, tipo (`CONCEDIDA`/`REVOGADA`) |
+| permissao_individual | tenant_id, usuario_id, permissao, tipo (`CONCEDIDA`/`REVOGADA`) *(desejável, migração futura)* |
+
+`grupo` tem `UNIQUE (tenant_id, nome)`. Em `grupo_permissao`, `tenant_id` tem `DEFAULT NULLIF(current_setting('app.tenant_id', true), '')::uuid`, porque o Hibernate não aplica `@TenantId` em tabelas de coleção; o RLS (`WITH CHECK`) continua validando. Migração `V4__criar_grupo.sql`.
 
 ### cliente
 | Coluna | Tipo | Observação |
@@ -141,12 +145,14 @@ Somente `INSERT` (sem permissão de `UPDATE`/`DELETE` para o usuário da aplica�
 ```
 V1__criar_event_publication.sql    (tabela técnica do Spring Modulith)   ✅ implementada
 V2__criar_escritorio.sql                                                 ✅ implementada (HU03)
-V3__criar_usuario.sql              (usuario, grupos, permissões)
-V4__criar_cliente.sql
-V5__criar_processo.sql             (processo, envolvidos, movimentações)
-V6__criar_atividade.sql
-V7__criar_financeiro.sql
-V8__criar_registro_auditoria.sql
+V3__criar_usuario.sql              (módulo identidade)                  ✅ implementada (HU05)
+V4__criar_grupo.sql                (grupo, grupo_permissao – autorizacao) ✅ implementada (HU05)
+V5__criar_funcao_credencial_login.sql (função de login – identidade)  ✅ implementada (HU06)
+V6__criar_cliente.sql
+V7__criar_processo.sql             (processo, envolvidos, movimentações)
+V8__criar_atividade.sql
+V9__criar_financeiro.sql
+V10__criar_registro_auditoria.sql
 ```
 
 A `event_publication` veio primeiro porque o Spring Modulith a exige para a aplicação subir (`ddl-auto: validate`). A ordem prevista das demais segue a dependência entre as tabelas. Migrações aplicadas não são renumeradas.
