@@ -208,7 +208,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 - (+) Contrato simples (`POST` com JSON) e testável de ponta a ponta com Testcontainers.
 - (+) Com RS256, um módulo extraído no futuro valida o token só com a chave pública.
 - (−) Permissões no token só mudam no próximo login (até 15 minutos de atraso).
-- (−) Token *stateless*: o logout (HU07) precisa de uma lista de `jti` revogados.
+- (−) Token *stateless*: o logout (HU07) precisa de uma lista de `jti` revogados ([ADR-016](#adr-016)).
 - (−) Sem as variáveis de ambiente, os tokens deixam de valer a cada reinício (aceitável fora de produção).
 
 ---
@@ -227,6 +227,37 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 - (+) É a única exceção ao RLS, pequena, testada (`CredencialLoginIT`) e restrita ao módulo `identidade`.
 - (+) O `app_user` continua sem ler `usuario` sem tenant ou de outro escritório.
 - (−) Quem executar SQL como `app_user` consegue saber, e-mail por e-mail, se um usuário existe e o hash da senha dele. Mesmo nível de exposição do próprio login, que é protegido pelo bloqueio de tentativas.
+
+---
+
+## ADR-016 – Logout: lista de `jti` revogados no banco
+**Status:** Aceita (decisão do autor, 22/11/2026)
+
+**Contexto:** o JWT é *stateless* e vale até o `exp`, 15 minutos (ADR-014). Só descartar o token no cliente não atende a Política de Segurança ("logout / invalidação de sessão"): quem copiou o token continuaria usando até ele expirar. O servidor precisa lembrar dos tokens encerrados até que expirem.
+
+**Decisão:**
+- `POST /api/autenticacao/sair` (autenticado) grava o `jti` do token da requisição na tabela `token_revogado` (`V6`), do módulo `identidade`, com `usuario_id` e `expira_em` (o `exp` do token). Só o token da chamada é encerrado; outros logins do mesmo usuário continuam valendo.
+- A tabela segue o modelo das tabelas de negócio: `tenant_id` (preenchido pelo tenant da transação, `DEFAULT`), índice e RLS com `FORCE`.
+- O `TenantDoTokenFiltro`, já dentro do tenant do token, consulta a porta `TokensRevogados` (renomeada para `SessoesAtivas` na HU08; ver adendo) (em `compartilhado.infraestrutura.seguranca`, implementada pela `identidade`) e responde `401` se o `jti` estiver revogado. A consulta fica no filtro, e não no validador do JWT, porque precisa do tenant para passar pelo RLS. Token sem `jti` válido também é recusado.
+- Uma tarefa agendada (a cada hora) remove os registros vencidos pela função `remover_tokens_revogados_vencidos()` (`SECURITY DEFINER`, dona `app_owner`, `search_path` fixo), com as políticas `leitura_tokens_vencidos` e `limpeza_tokens_vencidos` só para o `app_owner`. Ela apaga apenas registros com `expira_em` mais de 5 minutos no passado (margem para a tolerância de relógio do validador, 60 s).
+
+**Alternativas descartadas:**
+- *Lista em memória:* mais simples, mas um reinício da aplicação faria tokens revogados voltarem a valer até expirar, e a lista não seria compartilhada entre instâncias.
+- *Só no cliente:* o servidor não invalida nada.
+- *Redis:* padrão comum para listas de revogação, mas acrescentaria um serviço de infraestrutura ao MVP só para esta função.
+
+**Consequências:**
+- (+) O token encerrado deixa de valer na hora, em qualquer rota, mesmo depois de reinício e com várias instâncias.
+- (+) A tabela fica pequena: cada registro dura no máximo 15 minutos além da margem.
+- (−) Uma consulta por chave primária a mais em cada requisição autenticada.
+- (−) Segunda exceção ao RLS (depois da ADR-015), restrita a apagar registros vencidos e testada em `TokenRevogadoIT`.
+
+**Adendo (HU08, 22/11/2026):** a porta passou a se chamar `SessoesAtivas` e responde se a sessão do token ainda vale. Em uma única consulta, sob RLS, ela verifica:
+- se o `jti` não está revogado;
+- se o usuário existe e está ativo;
+- se o `iat` não é anterior a `usuario.sessoes_validas_desde` (`V7`).
+
+Assim, desativar um usuário derruba na hora os tokens que ele já tinha, e reativá-lo não devolve a validade a eles. O número de consultas por requisição não muda, e o filtro passa a exigir também a claim `iat`.
 
 ---
 

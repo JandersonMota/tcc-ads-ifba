@@ -1,6 +1,6 @@
 # Backlog do Produto
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
 
 Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Critérios de aceitação em Dado/Quando/Então. Estimativas em pontos (1, 2, 3, 5, 8) são **propostas** para planejamento.
 
@@ -74,6 +74,18 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Dado senha incorreta ou usuário desativado, então o acesso é negado sem indicar qual dado está errado.
 - Dado várias tentativas falhas seguidas, então novas tentativas são bloqueadas temporariamente.
 
+**HU07 – Critérios de aceitação**
+- Dado um token válido, quando saio do sistema, então o token deixa de ser aceito em qualquer rota, mesmo antes de expirar.
+- Dado que saí em um dispositivo, então meus outros logins continuam valendo.
+- Dado um token já encerrado ou ausente, quando tento sair, então recebo `401`.
+
+**HU08 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; aprovados em 23/11/2026)*
+- Dado que tenho `USUARIO_GERENCIAR`, quando cadastro um usuário com nome, e-mail, senha inicial e um grupo do meu escritório, então ele é criado ativo, nunca como proprietário, e já consegue entrar.
+- Dado que o plano está no limite de usuários ativos (Free: 2, RN09), quando tento cadastrar ou reativar um usuário, então recebo erro e nada muda.
+- Dado um usuário, quando edito nome ou e-mail, então os dados mudam e o login passa a ser o e-mail novo; e-mail já usado → `409`.
+- Dado um usuário ativo, quando o desativo, então ele não entra mais, os tokens que ele já tinha deixam de valer na hora, e os registros dele permanecem (RN08). Quando o reativo, ele volta a entrar. O proprietário não pode ser desativado.
+- Sem `USUARIO_GERENCIAR` → `403`; usuário de outro escritório → `404`.
+
 ### EP03 – Autorização
 
 | ID | História | Pontos |
@@ -81,6 +93,12 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | HU09 | Como proprietário, quero criar grupos personalizados e editar as permissões dos grupos para controlar o que cada perfil pode fazer. | 5 |
 | HU10 | Como proprietário, quero atribuir um grupo a cada usuário para definir suas permissões. | 2 |
 | HU11 | Como proprietário, quero que toda ação verifique as permissões do usuário para proteger os dados do escritório. | 5 |
+
+**HU09 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; aprovados pelo autor em 24/11/2026, com grupos padrão renomeáveis e excluíveis)*
+- Dado que sou o proprietário, quando crio um grupo com nome e permissões do catálogo, então ele passa a existir no meu escritório e quem for colocado nele recebe essas permissões ao entrar; nome repetido no escritório (sem diferenciar maiúsculas) → `409`; permissão fora do catálogo → `400`.
+- Dado um grupo padrão ou personalizado, quando substituo as suas permissões, então os usuários do grupo recebem as novas no próximo login; o grupo Proprietário mantém todas as permissões (`422`). Grupos padrão e personalizados podem ser renomeados, menos o Proprietário (`422`).
+- Dado um grupo padrão ou personalizado sem usuários, quando o excluo, então ele deixa de existir; grupo com usuários, inclusive desativados, não é excluído (`422`, RN07), e o Proprietário nunca é excluído (`422`).
+- Usuário que não é o proprietário, mesmo com todas as permissões, recebe `403` ao gerenciar grupos (RN04, RN05); grupo de outro escritório → `404`.
 
 **HU11 – Critérios de aceitação**
 - Usuário com a permissão → ação permitida.

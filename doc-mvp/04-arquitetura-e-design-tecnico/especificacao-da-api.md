@@ -1,6 +1,6 @@
 # Especificação da API REST
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 21/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
 
 A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.0** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Essas rotas ficam disponíveis nos perfis `local` e `demo` e desativadas em produção. Este documento define convenções e o mapa de endpoints.
 
@@ -61,8 +61,10 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 | GET/POST | `/api/usuarios` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
 | GET/PUT | `/api/usuarios/{id}` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
 | POST | `/api/usuarios/{id}/desativar` | `USUARIO_GERENCIAR` |
-| GET/POST | `/api/grupos` | Proprietário |
-| PUT/DELETE | `/api/grupos/{id}` | Proprietário |
+| POST | `/api/usuarios/{id}/reativar` | `USUARIO_GERENCIAR` |
+| GET | `/api/grupos` | `USUARIO_GERENCIAR` (HU08: escolher o grupo do usuário novo) |
+| POST | `/api/grupos` | Proprietário |
+| GET/PUT/DELETE | `/api/grupos/{id}` | Proprietário |
 | PUT | `/api/grupos/{id}/permissoes` | Proprietário |
 | PUT | `/api/usuarios/{id}/permissoes` | Proprietário *(desejável)* |
 | GET | `/api/permissoes` | Catálogo de permissões — Proprietário |
@@ -169,6 +171,69 @@ Autenticado. Não recebe identificador: usuário e escritório vêm do token.
 | Resposta | Quando |
 |---|---|
 | `200 OK`, corpo `{ "id", "nome", "email", "escritorioId", "proprietario", "permissoes": [...] }` | token válido; as permissões são lidas do banco, não do token |
-| `401` – Problem Details, `type` `/problemas/nao-autenticado` | sem token; token expirado, adulterado, de outra chave ou de outro emissor; usuário desativado depois do login |
+| `401` – Problem Details, `type` `/problemas/nao-autenticado` | sem token; token expirado, adulterado, de outra chave, de outro emissor ou encerrado no logout; usuário desativado depois do login (vale para qualquer rota, HU08) |
+
+### `POST /api/autenticacao/sair` (HU07)
+
+Autenticado, sem corpo. Encerra o token enviado no cabeçalho `Authorization` até ele expirar ([ADR-016](adrs.md#adr-016)). Outros logins do mesmo usuário continuam valendo.
+
+| Resposta | Quando |
+|---|---|
+| `204 No Content` | token válido: a partir daqui ele responde `401` em qualquer rota |
+| `401` – Problem Details, `type` `/problemas/nao-autenticado` | sem token, token inválido ou já encerrado |
+
+### Gestão de usuários (HU08)
+
+Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado`) em todas as operações. Ler exige `USUARIO_VISUALIZAR`; as demais operações exigem `USUARIO_GERENCIAR` (sem a permissão: `403`).
+
+**`GET /api/usuarios?page=0&size=20&sort=nome,asc`**: página `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`. Cada usuário vem como `{ "id", "nome", "email", "grupoId", "proprietario", "ativo" }`, ativos e desativados juntos. A ordenação aceita `nome`, `email` e `ativo` (outros campos são ignorados), e o tamanho máximo da página é 100.
+
+**`GET /api/usuarios/{id}`**: `200` com o usuário.
+
+**`POST /api/usuarios`**: a senha inicial é definida por quem cadastra, porque o MVP não envia e-mail.
+```json
+{ "nome": "Bruno Costa", "email": "bruno@silva.adv.br", "senha": "senha-inicial-123", "grupoId": "<GET /api/grupos>" }
+```
+
+| Resposta | Quando |
+|---|---|
+| `201 Created`, `Location: /api/usuarios/{id}`, corpo com o usuário | usuário criado ativo, nunca como proprietário |
+| `400` – Problem Details com `campos` | dados inválidos (mesmas regras do cadastro, HU05) ou grupo que não é do escritório |
+| `409` – `/problemas/email-ja-cadastrado` | e-mail já usado na plataforma |
+| `422` – `/problemas/limite-do-plano` | o plano já tem o máximo de usuários ativos (Free: 2, contando o proprietário; RN09) |
+
+**`PUT /api/usuarios/{id}`** com `{ "nome", "email" }`: `200` com o usuário. O e-mail é o login, então o login muda junto. Respostas de erro: `409` (e-mail já usado) e `403` (o cadastro do proprietário só é alterado por ele mesmo). O grupo é trocado na HU10.
+
+**`POST /api/usuarios/{id}/desativar`**: `204`, mesmo se o usuário já estava desativado. O usuário não entra mais, e os tokens que já tinha passam a receber `401` na próxima requisição; os registros dele permanecem (RN08). Erros `422`:
+- `/problemas/proprietario-nao-desativavel`: o proprietário não pode ser desativado;
+- `/problemas/auto-desativacao`: ninguém desativa a si mesmo.
+
+**`POST /api/usuarios/{id}/reativar`**: `204`, mesmo se o usuário já estava ativo. Erro `422` (`/problemas/limite-do-plano`) quando o plano já está no limite. Os tokens emitidos antes da desativação continuam inválidos.
+
+**`GET /api/grupos`**: `200` com `[{ "id", "nome", "padrao" }]`, em ordem de nome.
+
+### Grupos e permissões (HU09)
+
+Criar, consultar, renomear, editar permissões e excluir grupos são operações exclusivas do proprietário (RN04): o token dele carrega o papel `ROLE_PROPRIETARIO`, derivado da claim `proprietario`. Nenhuma permissão atribuível dá esse acesso, nem todas juntas (RN05): os demais recebem `403` (`/problemas/sem-permissao`). Grupo de outro escritório responde `404` (`/problemas/grupo-nao-encontrado`) em todas as operações.
+
+**`GET /api/permissoes`**: `200` com o catálogo (`["CLIENTE_VISUALIZAR", ...]`), na ordem da Matriz de Permissões.
+
+**`GET /api/grupos/{id}`**: `200` com `{ "id", "nome", "padrao", "permissoes": [...] }`, permissões na ordem do catálogo.
+
+**`POST /api/grupos`** com `{ "nome": "Financeiro", "permissoes": ["FINANCEIRO_VISUALIZAR"] }` (permissões opcionais; o grupo pode nascer vazio):
+
+| Resposta | Quando |
+|---|---|
+| `201 Created`, `Location: /api/grupos/{id}`, corpo com o grupo | grupo personalizado criado |
+| `400` – Problem Details | nome vazio ou com mais de 50 caracteres, ou permissão fora do catálogo |
+| `409` – `/problemas/grupo-ja-existe` | já existe grupo com o nome no escritório, sem diferenciar maiúsculas (inclusive os padrão) |
+
+**`PUT /api/grupos/{id}`** com `{ "nome" }`: `200` com o grupo. Vale para grupos padrão e personalizados (o padrão continua com `padrao: true`). Grupo Proprietário: `422` (`/problemas/grupo-proprietario-protegido`). Nome repetido, inclusive o de outro grupo padrão: `409`.
+
+**`PUT /api/grupos/{id}/permissoes`** com `{ "permissoes": [...] }`: substitui o conjunto inteiro (`[]` retira todas; sem o campo, `400`) e responde `200` com o grupo. Vale para grupos padrão e personalizados, exceto o Proprietário, que mantém todas as permissões (`422`, `/problemas/grupo-proprietario-protegido`). As permissões ficam no token, então a mudança chega aos usuários do grupo no próximo login, em até 15 minutos (ADR-014).
+
+**`DELETE /api/grupos/{id}`**: `204`, para grupo padrão ou personalizado sem usuários (RN07). Erros `422`:
+- `/problemas/grupo-proprietario-protegido`: o grupo Proprietário não é excluído (RN04);
+- `/problemas/grupo-com-usuarios`: há usuários no grupo, inclusive desativados (eles mantêm o grupo e podem ser reativados).
 
 Toda rota sem regra explícita exige token (`401` sem ele); `403` (`/problemas/sem-permissao`) responde à falta de permissão (HU11).

@@ -1,6 +1,6 @@
 # Regras de Negócio
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
 
 `Proposta` = regra sugerida neste documento, a confirmar.
 
@@ -14,7 +14,7 @@
 | RN04 | O Proprietário possui todas as permissões funcionais e as operações exclusivas: gerenciar grupos e permissões, remover usuários, solicitar backup, exportar dados, alterar configurações críticas, transferir propriedade e excluir o escritório. | RF05–RF07, RF38, RF39 |
 | RN05 | Conceder 100% das permissões funcionais a um usuário **não** o torna proprietário. | RF06 |
 | RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. | RF06, RF07 |
-| RN07 | Os grupos padrão não podem ser excluídos; grupos personalizados podem, se não tiverem usuários. *(Proposta)* | RF05 |
+| RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04). *(Confirmada na HU09)* | RF05 |
 | RN08 | Usuário desativado não consegue autenticar; seus registros permanecem. *(Proposta)* | RF04 |
 | RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes ativos** e **50 processos ativos** (arquivados não contam). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, arquivamento e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
 

@@ -1,6 +1,6 @@
 # Modelo de Dados
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 21/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 24/11/2026
 
 ## 1. Regras gerais
 
@@ -69,11 +69,25 @@
 | email | VARCHAR(254) | único na plataforma (login) |
 | senha_hash | VARCHAR(255) | BCrypt/Argon2 |
 | proprietario | BOOLEAN | único `true` por tenant (`ux_usuario_proprietario`, índice parcial) |
-| ativo | BOOLEAN | |
+| ativo | BOOLEAN | desativado não autentica (RN08) |
+| sessoes_validas_desde | TIMESTAMPTZ | nulo; tokens com `iat` anterior são recusados (HU08) |
 
 `email` tem `UNIQUE (email)` (`uk_usuario_email`) e `CHECK (email = lower(email))`; `grupo_id` não tem FK (`grupo` é do módulo `autorizacao`). Migração `V3__criar_usuario.sql`.
 
+`sessoes_validas_desde` é marcada ao desativar o usuário, truncada em segundos (a precisão do `iat`). Assim, reativar o usuário não devolve a validade dos tokens emitidos antes da desativação. Migração `V7__adicionar_sessoes_validas_desde_usuario.sql`.
+
 > O login acontece antes de existir tenant no contexto. A busca por e-mail é a única exceção ao RLS: a função `credencial_por_email(email)` (`SECURITY DEFINER`, dona `app_owner`) devolve só `id`, `tenant_id`, `senha_hash` e `ativo`, com a política `leitura_credencial_login` (`FOR SELECT TO app_owner`). Migração `V5__criar_funcao_credencial_login.sql` ([ADR-015](adrs.md#adr-015)).
+
+### token_revogado
+| Coluna | Tipo | Observação |
+|---|---|---|
+| jti | UUID | PK; claim `jti` do token encerrado no logout |
+| tenant_id | UUID | `DEFAULT` do tenant da transação; RLS valida |
+| usuario_id | UUID | sem FK |
+| expira_em | TIMESTAMPTZ | `exp` do token; índice para a limpeza |
+| created_at | TIMESTAMPTZ | `DEFAULT now()` |
+
+Registro técnico de vida curta (HU07): dura até o token expirar. A limpeza, sem tenant, é feita pela função `remover_tokens_revogados_vencidos()` (`SECURITY DEFINER`, dona `app_owner`), que só apaga registros com `expira_em` mais de 5 minutos no passado. Migração `V6__criar_token_revogado.sql` ([ADR-016](adrs.md#adr-016)).
 
 ### grupo / grupo_permissao / permissao_individual
 | Tabela | Colunas principais |
@@ -82,7 +96,7 @@
 | grupo_permissao | tenant_id, grupo_id, permissao (VARCHAR) — PK (grupo_id, permissao) |
 | permissao_individual | tenant_id, usuario_id, permissao, tipo (`CONCEDIDA`/`REVOGADA`) *(desejável, migração futura)* |
 
-`grupo` tem `UNIQUE (tenant_id, nome)`. Em `grupo_permissao`, `tenant_id` tem `DEFAULT NULLIF(current_setting('app.tenant_id', true), '')::uuid`, porque o Hibernate não aplica `@TenantId` em tabelas de coleção; o RLS (`WITH CHECK`) continua validando. Migração `V4__criar_grupo.sql`.
+`grupo` tem o índice único `ux_grupo_tenant_nome` em `(tenant_id, lower(nome))`: o nome não se repete no escritório, sem diferenciar maiúsculas (migração `V8__nome_grupo_unico_sem_caixa.sql`, HU09, que substituiu o `UNIQUE (tenant_id, nome)` da V4). O campo `padrao = true` marca os grupos criados no cadastro; eles podem ser renomeados e excluídos como os personalizados, menos o Proprietário. Um grupo só é excluído sem usuários (RN07), conferidos pela identidade por meio da porta `MembrosDoGrupo`. Em `grupo_permissao`, `tenant_id` tem `DEFAULT NULLIF(current_setting('app.tenant_id', true), '')::uuid`, porque o Hibernate não aplica `@TenantId` em tabelas de coleção; o RLS (`WITH CHECK`) continua validando. Migração `V4__criar_grupo.sql`.
 
 ### cliente
 | Coluna | Tipo | Observação |
@@ -148,11 +162,14 @@ V2__criar_escritorio.sql                                                 ✅ imp
 V3__criar_usuario.sql              (módulo identidade)                  ✅ implementada (HU05)
 V4__criar_grupo.sql                (grupo, grupo_permissao – autorizacao) ✅ implementada (HU05)
 V5__criar_funcao_credencial_login.sql (função de login – identidade)  ✅ implementada (HU06)
-V6__criar_cliente.sql
-V7__criar_processo.sql             (processo, envolvidos, movimentações)
-V8__criar_atividade.sql
-V9__criar_financeiro.sql
-V10__criar_registro_auditoria.sql
+V6__criar_token_revogado.sql       (logout – identidade)                 ✅ implementada (HU07)
+V7__adicionar_sessoes_validas_desde_usuario.sql (gestão de usuários)    ✅ implementada (HU08)
+V8__nome_grupo_unico_sem_caixa.sql (nome de grupo único sem caixa)        ✅ implementada (HU09)
+V9__criar_cliente.sql
+V10__criar_processo.sql            (processo, envolvidos, movimentações)
+V11__criar_atividade.sql
+V12__criar_financeiro.sql
+V13__criar_registro_auditoria.sql
 ```
 
 A `event_publication` veio primeiro porque o Spring Modulith a exige para a aplicação subir (`ddl-auto: validate`). A ordem prevista das demais segue a dependência entre as tabelas. Migrações aplicadas não são renumeradas.

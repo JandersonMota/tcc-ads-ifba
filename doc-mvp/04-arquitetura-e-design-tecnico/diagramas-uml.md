@@ -395,7 +395,7 @@ classDiagram
     note for Usuario "um único proprietario = true por escritório (RN03)\nemail único na plataforma"
 ```
 
-> Grupos padrão: Proprietário, Gerente, Advogado, Estagiário e Usuário (RF05). Grupos padrão não podem ser excluídos (RN07).
+> Grupos padrão: Proprietário, Gerente, Advogado, Estagiário e Usuário (RF05). Grupos só são excluídos sem usuários, e o Proprietário nunca (RN07).
 
 ### 4.3 Cliente e processo
 
