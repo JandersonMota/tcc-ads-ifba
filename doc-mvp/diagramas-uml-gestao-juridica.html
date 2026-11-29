@@ -431,8 +431,11 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +String senhaHash
         +boolean proprietario
         +boolean ativo
-        +desativar() void
-        +alterarGrupo(UUID grupoId) void
+        +Instant sessoesValidasDesde
+        +alterar(String nome, Email email) void
+        +trocarGrupo(UUID novoGrupoId) boolean
+        +desativar(Instant agora) void
+        +reativar() void
     }
     class Email {
         &lt;&lt;value object&gt;&gt;

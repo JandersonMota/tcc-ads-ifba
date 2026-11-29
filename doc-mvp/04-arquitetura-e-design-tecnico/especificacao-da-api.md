@@ -1,8 +1,8 @@
 # Especificação da API REST
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/11/2026
 
-A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.0** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Essas rotas ficam disponíveis nos perfis `local` e `demo` e desativadas em produção. Este documento define convenções e o mapa de endpoints.
+A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.1** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Essas rotas ficam disponíveis nos perfis `local` e `demo` e desativadas em produção. Este documento define convenções e o mapa de endpoints.
 
 ## 1. Convenções
 
@@ -60,6 +60,7 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 |---|---|---|
 | GET/POST | `/api/usuarios` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
 | GET/PUT | `/api/usuarios/{id}` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
+| PUT | `/api/usuarios/{id}/grupo` | `USUARIO_GERENCIAR` (HU10: trocar o grupo) |
 | POST | `/api/usuarios/{id}/desativar` | `USUARIO_GERENCIAR` |
 | POST | `/api/usuarios/{id}/reativar` | `USUARIO_GERENCIAR` |
 | GET | `/api/grupos` | `USUARIO_GERENCIAR` (HU08: escolher o grupo do usuário novo) |
@@ -76,8 +77,10 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 | POST | `/api/clientes` | `CLIENTE_CRIAR` |
 | GET | `/api/clientes/{id}` | `CLIENTE_VISUALIZAR` |
 | PUT | `/api/clientes/{id}` | `CLIENTE_EDITAR` |
+| POST | `/api/clientes/{id}/desativar` | `CLIENTE_EDITAR` (HU13) |
+| POST | `/api/clientes/{id}/reativar` | `CLIENTE_EDITAR` (HU13) |
 | DELETE | `/api/clientes/{id}` | `CLIENTE_EXCLUIR` |
-| GET | `/api/clientes/{id}/processos` | `PROCESSO_VISUALIZAR` |
+| GET | `/api/clientes/{id}/processos` | `PROCESSO_VISUALIZAR` (HU17) |
 
 ### Processos
 | Método | Caminho | Permissão |
@@ -201,8 +204,13 @@ Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado
 | `400` – Problem Details com `campos` | dados inválidos (mesmas regras do cadastro, HU05) ou grupo que não é do escritório |
 | `409` – `/problemas/email-ja-cadastrado` | e-mail já usado na plataforma |
 | `422` – `/problemas/limite-do-plano` | o plano já tem o máximo de usuários ativos (Free: 2, contando o proprietário; RN09) |
+| `422` – `/problemas/grupo-reservado-ao-proprietario` | o grupo escolhido é o Proprietário, reservado ao dono (HU10) |
 
-**`PUT /api/usuarios/{id}`** com `{ "nome", "email" }`: `200` com o usuário. O e-mail é o login, então o login muda junto. Respostas de erro: `409` (e-mail já usado) e `403` (o cadastro do proprietário só é alterado por ele mesmo). O grupo é trocado na HU10.
+**`PUT /api/usuarios/{id}`** com `{ "nome", "email" }`: `200` com o usuário. O e-mail é o login, então o login muda junto. Respostas de erro: `409` (e-mail já usado) e `403` (o cadastro do proprietário só é alterado por ele mesmo). O grupo é trocado pela rota abaixo.
+
+**`PUT /api/usuarios/{id}/grupo`** com `{ "grupoId" }` (HU10): `200` com o usuário. As permissões do grupo novo valem a partir do próximo login, porque ficam no token (até 15 minutos). Escolher o grupo atual responde `200` sem mudar nada. Respostas de erro: `400` (grupo ausente ou que não é do escritório), `404` (usuário de outro escritório) e `422`:
+- `/problemas/grupo-reservado-ao-proprietario`: o usuário é o proprietário, que não sai do grupo Proprietário, ou o grupo escolhido é o Proprietário;
+- `/problemas/auto-troca-de-grupo`: ninguém troca o próprio grupo.
 
 **`POST /api/usuarios/{id}/desativar`**: `204`, mesmo se o usuário já estava desativado. O usuário não entra mais, e os tokens que já tinha passam a receber `401` na próxima requisição; os registros dele permanecem (RN08). Erros `422`:
 - `/problemas/proprietario-nao-desativavel`: o proprietário não pode ser desativado;
@@ -236,4 +244,57 @@ Criar, consultar, renomear, editar permissões e excluir grupos são operações
 - `/problemas/grupo-proprietario-protegido`: o grupo Proprietário não é excluído (RN04);
 - `/problemas/grupo-com-usuarios`: há usuários no grupo, inclusive desativados (eles mantêm o grupo e podem ser reativados).
 
+### Clientes (HU13)
+
+Cliente de outro escritório responde `404` (`/problemas/cliente-nao-encontrado`) em todas as operações. Documento, CEP e telefones chegam com ou sem pontuação e voltam só com `[0-9A-Z]`; a máscara é do frontend.
+
+```json
+{ "tipo": "PF", "nome": "Ana Souza", "documento": "529.982.247-25",
+  "nacionalidade": "brasileira", "estadoCivil": "CASADO", "profissao": "Engenheira",
+  "email": "ana@exemplo.com", "telefones": ["(71) 99999-0000", "(71) 3333-4444"],
+  "endereco": { "cep": "40000-000", "logradouro": "Av. Sete de Setembro", "numero": "100",
+                "complemento": null, "bairro": "Centro", "cidade": "Salvador", "uf": "BA" } }
+```
+
+`tipo` (`PF` ou `PJ`), `nome` e `documento` são obrigatórios; o resto é opcional, e `endereco` pode ser omitido. `nacionalidade`, `estadoCivil` (`SOLTEIRO`, `CASADO`, `SEPARADO`, `DIVORCIADO`, `VIUVO` ou `UNIAO_ESTAVEL`) e `profissao` formam a qualificação das peças (CPC, art. 319, II) e são só de PF: enviados para PJ → `400`. `telefones` aceita até 5, com DDD; vazios e repetidos são descartados, e o primeiro é o principal. O documento é um CPF (PF) ou CNPJ (PJ, inclusive alfanumérico) com dígitos verificadores válidos. A resposta traz `{ "id", "tipo", "nome", "documento", "nacionalidade", "estadoCivil", "profissao", "email", "telefones", "endereco", "ativo", "cadastradoEm" }`, com `telefones` vazia e `endereco` nulo quando não informados.
+
+**`GET /api/clientes?busca=&situacao=ATIVO&page=0&size=20&sort=nome,asc`**: página de clientes. `situacao` é `ATIVO` (padrão), `DESATIVADO` ou `TODOS`; `busca` procura o trecho no nome (sem diferenciar maiúsculas) ou no documento (com ou sem pontuação). A ordenação aceita `nome`, `tipo` e `documento`.
+
+**`GET /api/clientes/{id}`**: `200` com o cliente, ativo ou desativado.
+
+**`POST /api/clientes`**:
+
+| Resposta | Quando |
+|---|---|
+| `201 Created`, `Location: /api/clientes/{id}`, corpo com o cliente | cliente criado ativo |
+| `400` – Problem Details | dados inválidos (documento, e-mail, telefone, mais de 5 telefones, estado civil desconhecido, qualificação em PJ, CEP, UF, tipo ausente ou desconhecido) |
+| `409` – `/problemas/documento-ja-cadastrado` | documento já usado por outro cliente do escritório, ativo ou desativado |
+| `422` – `/problemas/limite-do-plano` | o escritório já tem o máximo de clientes do plano, ativos e desativados (Free: 50; RN09) |
+
+**`PUT /api/clientes/{id}`** com o mesmo corpo: `200` com o cliente. Substitui o cadastro inteiro (campo opcional omitido fica vazio) e vale para cliente desativado. Erros: `400`, `404` e `409`.
+
+**`POST /api/clientes/{id}/desativar`**: `204`, mesmo se já estava desativado. O cliente sai da lista padrão, mas continua consultável, editável e contando no limite do plano: só a exclusão libera vaga.
+
+**`POST /api/clientes/{id}/reativar`**: `204`, mesmo se já estava ativo. Não confere o limite, porque o desativado já conta nele.
+
+**`DELETE /api/clientes/{id}`**: `204`. Apaga o cliente de vez e libera o documento e a vaga no plano. Na HU15, cliente vinculado a processo passa a ser recusado (RN13).
+
+### Auditoria (HU12)
+
+**`GET /api/auditoria`** com `AUDITORIA_VISUALIZAR`: `200` com a página de registros do escritório (20 por página, até 100), sempre do mais recente para o mais antigo. Filtros opcionais:
+- `entidade` (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`) e `entidadeId`;
+- `usuario` (quem fez) e `acao` (ex.: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`);
+- `de` e `ate` em ISO-8601 (ex.: `2026-11-28T00:00:00Z`), período fechado nas duas pontas.
+
+```json
+{ "content": [ { "id": "…", "usuarioId": "…", "acao": "GRUPO_RENOMEADO", "entidade": "GRUPO",
+    "entidadeId": "…", "ocorridoEm": "2026-11-28T14:03:12.481Z",
+    "antes": { "nome": "Financeiro" }, "depois": { "nome": "Contas" } } ],
+  "page": { "size": 20, "number": 0, "totalElements": 1, "totalPages": 1 } }
+```
+
+`usuarioId` é nulo só no `ESCRITORIO_CADASTRADO` (cadastro público, antes de existir usuário). `de` depois de `ate`, valor desconhecido ou data inválida: `400`. Os registros chegam alguns instantes depois da operação, porque são gravados depois do commit. Não há rota para alterar ou excluir registros (RN23).
+
 Toda rota sem regra explícita exige token (`401` sem ele); `403` (`/problemas/sem-permissao`) responde à falta de permissão (HU11).
+
+**Controle de acesso em toda rota (HU11).** Cada endpoint declara a sua regra: uma permissão do catálogo, o papel de proprietário, só autenticação (perfil e logout) ou acesso público (cadastro e login). A permissão é verificada antes da busca: sem ela, a resposta é `403` mesmo para recurso de outro escritório ou inexistente; com ela, recurso de outro escritório responde `404`. A validação do corpo (`400`) vem antes da permissão. Do Actuator, só `/actuator/health` é público; os demais endpoints respondem `401` sem token e `403` com token.

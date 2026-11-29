@@ -1,6 +1,6 @@
 # Regras de Negócio
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/11/2026
 
 `Proposta` = regra sugerida neste documento, a confirmar.
 
@@ -14,18 +14,18 @@
 | RN04 | O Proprietário possui todas as permissões funcionais e as operações exclusivas: gerenciar grupos e permissões, remover usuários, solicitar backup, exportar dados, alterar configurações críticas, transferir propriedade e excluir o escritório. | RF05–RF07, RF38, RF39 |
 | RN05 | Conceder 100% das permissões funcionais a um usuário **não** o torna proprietário. | RF06 |
 | RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. | RF06, RF07 |
-| RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04). *(Confirmada na HU09)* | RF05 |
+| RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04) e é reservado ao dono do escritório: o proprietário não sai dele e nenhum outro usuário entra nele (HU10). *(Confirmada na HU09; reserva do grupo na HU10)* | RF05 |
 | RN08 | Usuário desativado não consegue autenticar; seus registros permanecem. *(Proposta)* | RF04 |
-| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes ativos** e **50 processos ativos** (arquivados não contam). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, arquivamento e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
+| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes** e **50 processos ativos** (clientes contam ativos e desativados, e só a exclusão libera vaga; processos arquivados não contam). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação, arquivamento e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
 
 ## Jurídico
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN10 | Cliente é Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ); o documento é válido e único dentro do escritório. *(Proposta)* | RF11 |
+| RN10 | Cliente é Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ); o documento é válido e único dentro do escritório. O CNPJ pode ser alfanumérico (IN RFB 2.229/2024). *(Implementada na HU13: dígitos verificadores conferidos e unicidade por `UNIQUE (tenant_id, documento)`, inclusive com clientes arquivados.)* | RF11 |
 | RN11 | O número CNJ segue o formato `NNNNNNN-DD.AAAA.J.TR.OOOO`, tem dígito verificador válido e é único dentro do escritório. *(Proposta)* | RF12 |
 | RN12 | Um processo pode ter múltiplos clientes, partes e advogados responsáveis (não se limita a Cliente → Processo). | RF13, RF14 |
-| RN13 | Cliente vinculado a processo não pode ser excluído enquanto o vínculo existir. *(Proposta)* | RF11 |
+| RN13 | Cliente vinculado a processo não pode ser excluído enquanto o vínculo existir; pode ser desativado. *(Proposta; a exclusão de cliente existe desde a HU13, e a verificação entra na HU15, que cria o vínculo.)* | RF11 |
 | RN14 | No MVP, movimentações são inseridas manualmente; a integração com tribunais não faz parte do MVP. | RF15 |
 
 ## Operacional
@@ -50,7 +50,7 @@
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN23 | Registros de auditoria são somente inserção: não podem ser alterados nem excluídos. | RF10 |
-| RN24 | A auditoria registra usuário, data/hora, ação, entidade, identificador e valores anterior/posterior. | RF10 |
+| RN23 | Registros de auditoria são somente inserção: não podem ser alterados nem excluídos. *(Implementada na HU12: sem rota na API, `REVOKE` e gatilhos no banco)* | RF10 |
+| RN24 | A auditoria registra usuário, data/hora, ação, entidade, identificador e valores anterior/posterior. *(Implementada na HU12; o cadastro público do escritório não tem usuário, e o registro do proprietário, na mesma operação, identifica quem fez)* | RF10 |
 | RN25 | Backup é **manual**, solicitado somente pelo proprietário, e contém todos os dados do escritório; não há backup automático no computador do proprietário. | RF38 |
 | RN26 | Exportação é independente do backup e pode ser parcial (clientes, processos, atividades, financeiro, documentos, usuários) ou total, em pacote ZIP. | RF39 |

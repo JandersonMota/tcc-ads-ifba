@@ -1,6 +1,6 @@
 # Diagramas UML
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 21/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 27/11/2026
 > **Fontes:** [README do repositório](../../README.md) · [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md) · [Regras de Negócio](../02-requisitos-e-backlog/regras-de-negocio.md) · [Documento de Arquitetura](documento-de-arquitetura.md) · [Modelo de Dados](modelo-de-dados.md) · [Especificação da API](especificacao-da-api.md) · [Matriz de Permissões](../10-seguranca-e-conformidade/matriz-de-permissoes.md) · [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md)
 
 Os diagramas usam **Mermaid** (renderizado pelo GitHub e pelo IntelliJ). Nomes de classes, eventos e permissões seguem o [Glossário](../01-concepcao-e-negocio/glossario.md) e os [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md).
@@ -322,8 +322,11 @@ classDiagram
         +String senhaHash
         +boolean proprietario
         +boolean ativo
-        +desativar() void
-        +alterarGrupo(UUID grupoId) void
+        +Instant sessoesValidasDesde
+        +alterar(String nome, Email email) void
+        +trocarGrupo(UUID novoGrupoId) boolean
+        +desativar(Instant agora) void
+        +reativar() void
     }
     class Email {
         <<value object>>
@@ -1042,7 +1045,7 @@ flowchart LR
     subgraph host["«nó» Servidor de hospedagem"]
         subgraph docker["«ambiente de execução» Docker"]
             spa["«contêiner»<br/>Aplicação web"]
-            app["«contêiner»<br/>Backend Spring Boot 4.1.2<br/>Java 25 · Spring Modulith 2.1"]
+            app["«contêiner»<br/>Backend Spring Boot 4.2.0<br/>Java 25 · Spring Modulith 2.2"]
             db[("«contêiner»<br/>PostgreSQL<br/>schema compartilhado + RLS<br/>Flyway · event_publication")]
         end
     end

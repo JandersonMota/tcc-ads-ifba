@@ -60,7 +60,7 @@ O frontend de cada funcionalidade é desenvolvido na mesma fase do backend corre
 | Recurso | Descrição |
 |---|---|
 | Pessoas | Autor (Janderson de Jesus Teixeira Mota: desenvolvimento e documentação); orientador (Professor João Manoel Andrade Moreira) |
-| Ferramentas | Java 25, Maven 3.10.0, IntelliJ IDEA, Docker, PostgreSQL 18, Git/GitHub |
+| Ferramentas | Java 25, Maven 3.10.2, IntelliJ IDEA, Docker, PostgreSQL 18, Git/GitHub |
 | Custos | Hospedagem da demonstração *(a definir; preferir plano gratuito ou execução local)* |
 
 ## 7. Comunicação e acompanhamento

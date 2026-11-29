@@ -94,7 +94,7 @@
 | RNF11 | Desempenho | Operações de CRUD com resposta < 1 s (p95) no volume de dados de demonstração | Proposta |
 | RNF12 | Compatibilidade | Funcionar nas versões atuais de Chrome, Firefox e Edge | Proposta |
 | RNF13 | Conformidade | Tratamento de dados pessoais conforme a LGPD (ver [Conformidade LGPD](../10-seguranca-e-conformidade/conformidade-lgpd.md)) | Proposta |
-| RNF14 | Tecnologia | Java 25 (LTS), Maven 3.10.0, Spring Boot, PostgreSQL 18 | README |
+| RNF14 | Tecnologia | Java 25 (LTS), Maven 3.10.2, Spring Boot, PostgreSQL 18 | README |
 
 ## 4. Restrições
 

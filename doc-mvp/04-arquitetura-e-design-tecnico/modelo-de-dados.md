@@ -1,6 +1,6 @@
 # Modelo de Dados
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 24/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 28/11/2026
 
 ## 1. Regras gerais
 
@@ -104,9 +104,16 @@ Registro técnico de vida curta (HU07): dura até o token expirar. A limpeza, se
 | id, tenant_id | UUID | |
 | tipo | VARCHAR(2) | `PF` / `PJ` |
 | nome | VARCHAR(200) | nome ou razão social |
-| documento | VARCHAR(14) | CPF/CNPJ sem máscara; `UNIQUE (tenant_id, documento)` |
-| email, telefone | VARCHAR | |
-| endereco | JSONB ou colunas | a definir |
+| documento | VARCHAR(14) | CPF (11 dígitos) ou CNPJ (14, alfanumérico) sem máscara; `UNIQUE (tenant_id, documento)` (`uk_cliente_documento`) |
+| nacionalidade | VARCHAR(60) | opcional, só PF |
+| estado_civil | VARCHAR(20) | opcional, só PF: `SOLTEIRO`, `CASADO`, `SEPARADO`, `DIVORCIADO`, `VIUVO`, `UNIAO_ESTAVEL` |
+| profissao | VARCHAR(100) | opcional, só PF |
+| email | VARCHAR(254) | opcional, em minúsculas |
+| telefones | VARCHAR(13)[] | até 5, só dígitos (10 a 13); o primeiro é o principal; vazio por padrão |
+| endereco_cep, endereco_logradouro, endereco_numero, endereco_complemento, endereco_bairro, endereco_cidade, endereco_uf | VARCHAR | opcionais; CEP com 8 dígitos e UF com 2 letras |
+| ativo | BOOLEAN | `false` = desativado: fora da lista padrão, mas ainda conta no limite do plano (RN09) |
+
+Endereço em colunas, e não em JSONB, para filtrar por cidade e UF sem mudar o modelo. Telefones em array na própria tabela: são atributos do cliente, sem identidade própria, e ficam sob a mesma RLS. `CHECK` do tipo, do formato do documento por tipo, do estado civil, da qualificação só em PF, do e-mail em minúsculas, dos telefones, do CEP e da UF; índice `(tenant_id, ativo, lower(nome))` para a lista e a busca. Migração `V10__criar_cliente.sql` (HU13).
 
 ### processo e relacionadas
 | Tabela | Colunas principais |
@@ -144,15 +151,15 @@ Registro técnico de vida curta (HU07): dura até o token expirar. A limpeza, se
 ### registro_auditoria
 | Coluna | Tipo |
 |---|---|
-| id | UUID |
-| tenant_id | UUID |
-| usuario_id | UUID |
-| acao | VARCHAR(30) |
-| entidade / entidade_id | VARCHAR(60) / UUID |
+| id | UUID (`uuidv7()`) |
+| tenant_id | UUID (DEFAULT do tenant da transação) |
+| usuario_id | UUID (nulo só no cadastro público do escritório) |
+| acao | VARCHAR(30) (fato: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`...) |
+| entidade / entidade_id | VARCHAR(60) (`ESCRITORIO`, `USUARIO`, `GRUPO`) / UUID |
 | ocorrido_em | TIMESTAMPTZ |
-| dados_alterados | JSONB (antes/depois) |
+| dados_alterados | JSONB (`{"antes": {...}, "depois": {...}}`) |
 
-Somente `INSERT` (sem permissão de `UPDATE`/`DELETE` para o usuário da aplicação).
+Somente `INSERT` (HU12, `V9`): o usuário da aplicação não tem `UPDATE`, `DELETE` nem `TRUNCATE`, e gatilhos recusam essas operações de qualquer papel. Chave única `(tenant_id, acao, entidade_id, ocorrido_em)` para o mesmo evento reentregue não duplicar.
 
 ## 4. Ordem prevista das migrações
 
@@ -165,12 +172,14 @@ V5__criar_funcao_credencial_login.sql (função de login – identidade)  ✅ im
 V6__criar_token_revogado.sql       (logout – identidade)                 ✅ implementada (HU07)
 V7__adicionar_sessoes_validas_desde_usuario.sql (gestão de usuários)    ✅ implementada (HU08)
 V8__nome_grupo_unico_sem_caixa.sql (nome de grupo único sem caixa)        ✅ implementada (HU09)
-V9__criar_cliente.sql
-V10__criar_processo.sql            (processo, envolvidos, movimentações)
-V11__criar_atividade.sql
-V12__criar_financeiro.sql
-V13__criar_registro_auditoria.sql
+V9__criar_registro_auditoria.sql   (auditoria, somente inserção)          ✅ implementada (HU12)
+V10__criar_cliente.sql             (cliente PF/PJ)                          ✅ implementada (HU13)
+V11__criar_processo.sql            (processo, envolvidos, movimentações)
+V12__criar_atividade.sql
+V13__criar_financeiro.sql
 ```
+
+A auditoria foi antecipada (era a `V13`), porque a HU12 veio antes dos módulos jurídicos.
 
 A `event_publication` veio primeiro porque o Spring Modulith a exige para a aplicação subir (`ddl-auto: validate`). A ordem prevista das demais segue a dependência entre as tabelas. Migrações aplicadas não são renumeradas.
 

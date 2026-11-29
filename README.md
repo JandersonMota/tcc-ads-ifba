@@ -92,17 +92,17 @@ TCC
 | Item | Tecnologia | Situação |
 |---|---|---|
 | Linguagem | [Java 25 (LTS)](https://www.oracle.com/br/java/technologies/downloads/#jdk25-windows) | ✅ Definido |
-| Build e dependências | [Maven 3.10.0](https://maven.apache.org/download.cgi) | ✅ Definido |
+| Build e dependências | [Maven 3.10.2](https://maven.apache.org/download.cgi) | ✅ Definido |
 | IDE | [IntelliJ IDEA](https://www.jetbrains.com/idea/download/?section=windows) | ✅ Definido |
 | Banco de dados | PostgreSQL 18 | ✅ Definido |
 | Migrações de banco | Flyway | ✅ Definido |
-| Framework backend | [Spring Boot](https://start.spring.io/) 4.1.2 | ✅ Definido |
+| Framework backend | [Spring Boot](https://start.spring.io/) 4.2.0 | ✅ Definido |
 | Persistência | Spring Data JPA / Hibernate 7.4 | ✅ Definido (versão gerenciada pelo Spring Boot) |
-| Modularidade | Spring Modulith 2.1.1 | ✅ Definido |
-| Autenticação/autorização | Spring Security 7.1 + JWT (OAuth2 Resource Server) | ⏳ Emissor do token a definir (próprio ou Spring Authorization Server) |
-| Documentação da API | SpringDoc OpenAPI 3.2.0 (Swagger UI) | ✅ Definido |
+| Modularidade | Spring Modulith 2.2.0 | ✅ Definido |
+| Autenticação/autorização | Spring Security 7.2 + JWT (OAuth2 Resource Server) | ⏳ Emissor do token a definir (próprio ou Spring Authorization Server) |
+| Documentação da API | SpringDoc OpenAPI 3.2.1 (Swagger UI) | ✅ Definido |
 | Observabilidade | Spring Boot Actuator | ✅ Definido |
-| Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.4.2 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
+| Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.5.1 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
 | Containers | Docker | ✅ Definido |
 | Frontend | — | ⏳ Framework a definir |
 

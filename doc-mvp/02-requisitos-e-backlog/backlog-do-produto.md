@@ -1,6 +1,6 @@
 # Backlog do Produto
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 24/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/11/2026
 
 Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Critérios de aceitação em Dado/Quando/Então. Estimativas em pontos (1, 2, 3, 5, 8) são **propostas** para planejamento.
 
@@ -100,10 +100,16 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Dado um grupo padrão ou personalizado sem usuários, quando o excluo, então ele deixa de existir; grupo com usuários, inclusive desativados, não é excluído (`422`, RN07), e o Proprietário nunca é excluído (`422`).
 - Usuário que não é o proprietário, mesmo com todas as permissões, recebe `403` ao gerenciar grupos (RN04, RN05); grupo de outro escritório → `404`.
 
-**HU11 – Critérios de aceitação**
+**HU10 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 26/11/2026: troca com `USUARIO_GERENCIAR`, efeito no próximo login e grupo Proprietário reservado ao dono)*
+- Dado um usuário do meu escritório, quando o coloco em outro grupo, então ele recebe as permissões desse grupo a partir do próximo login. Escolher o grupo atual não é erro.
+- Grupo que não é do escritório, ou ausente → `400`; usuário de outro escritório → `404`.
+- O grupo Proprietário é reservado ao dono: o proprietário não sai dele, e nenhum outro usuário entra nele, nem na troca nem no cadastro (`422`).
+- Quem tem `USUARIO_GERENCIAR` troca o grupo dos outros, mas não o próprio (`422`); sem a permissão → `403`.
+
+**HU11 – Critérios de aceitação** *(detalhados na implementação, 28/11/2026: toda rota declara a sua regra, cobrada por teste de arquitetura; ver o plano da HU11)*
 - Usuário com a permissão → ação permitida.
-- Usuário sem a permissão → HTTP 403.
-- Recurso de outro escritório → HTTP 404.
+- Usuário sem a permissão → HTTP 403 (também para recurso de outro escritório, sem revelar se existe).
+- Recurso de outro escritório, com a permissão → HTTP 404.
 - Usuário com todas as permissões funcionais, mas que não é proprietário → não acessa operações exclusivas do proprietário.
 
 ### EP04 – Auditoria
@@ -111,6 +117,12 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | ID | História | Pontos |
 |---|---|---|
 | HU12 | Como proprietário, quero consultar o registro de auditoria (quem, quando, o quê, valores antes/depois) para acompanhar as alterações. | 5 |
+
+**HU12 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 28/11/2026: consulta com `AUDITORIA_VISUALIZAR` e auditoria das alterações de dados, sem login/logout)*
+- Dado que altero dados do escritório (usuários, grupos e permissões, troca de grupo, cadastro do escritório), então a operação fica registrada com quem fez, quando, o quê e os valores antes e depois. Operação sem mudança ou recusada não gera registro.
+- Dado que tenho `AUDITORIA_VISUALIZAR`, quando consulto a auditoria, então vejo os registros do meu escritório, do mais recente para o mais antigo, com filtros por entidade, usuário, ação e período; sem a permissão → `403`.
+- Registros de outro escritório nunca aparecem.
+- Registros não podem ser alterados nem excluídos, nem pela API nem no banco (RN23).
 
 ### EP05 e EP06 – Jurídico
 
@@ -121,6 +133,13 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | HU15 | Como advogado, quero vincular clientes, partes e advogados responsáveis a um processo para refletir todos os envolvidos. | 5 |
 | HU16 | Como advogado, quero registrar movimentações e vê-las em linha do tempo para acompanhar o andamento. | 3 |
 | HU17 | Como advogado, quero ver os processos de um cliente para ter a visão completa do atendimento. | 2 |
+
+**HU13 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 28/11/2026: CRUD completo e cliente desativado ou excluído)*
+- Com `CLIENTE_CRIAR`, cadastro cliente PF (CPF) ou PJ (CNPJ, inclusive alfanumérico), já ativo. PF pode ter nacionalidade, estado civil e profissão; o cliente pode ter até 5 telefones. Documento inválido → `400`; já usado no escritório (ativo ou desativado) → `409`; em outro escritório → permitido.
+- Com `CLIENTE_VISUALIZAR`, listo os clientes ativos em ordem de nome, com busca por nome ou documento e filtro por situação (ativos, desativados, todos).
+- Com `CLIENTE_EDITAR`, edito, desativo e reativo; desativado sai da lista padrão, mas continua contando no limite do plano. Cadastrar além do limite (Free: 50 clientes, ativos e desativados) → `422`; só a exclusão libera vaga.
+- Com `CLIENTE_EXCLUIR`, excluo o cliente de vez.
+- Cliente de outro escritório → `404` e nunca aparece na lista. Cada mudança fica na auditoria.
 
 **HU14 – Critérios de aceitação**
 - Número CNJ em formato inválido → erro de validação.

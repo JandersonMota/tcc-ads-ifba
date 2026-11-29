@@ -1,6 +1,6 @@
 # Registros de Decisão de Arquitetura (ADRs)
 
-> **Escopo:** MVP (TCC) · **Atualizado em:** 21/11/2026
+> **Escopo:** MVP (TCC) · **Atualizado em:** 28/11/2026
 
 Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
 
@@ -97,6 +97,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 **Consequências:** (+) mesmo mecanismo da comunicação entre módulos; auditoria de negócio, não só de tabela. (−) cada operação relevante precisa publicar evento com dados antes/depois.
 
+**Implementação (HU12, 28/11/2026):** o `AuditoriaListener` roda depois do commit e em outra thread (`@Async` + `@TransactionalEventListener`), com a entrega guardada no Event Publication Registry do Spring Modulith: se a gravação falhar, a publicação fica pendente e é reentregue ao reiniciar. A gravação é idempotente (chave única do fato), e a tabela é somente inserção por `REVOKE` e por gatilhos (`V9`). (−) o registro aparece alguns instantes depois da operação.
+
 ---
 
 <a id="adr-008"></a>
@@ -126,7 +128,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-010 – Stack Java 25 + Maven + Spring Boot + PostgreSQL
 **Status:** Aceita
 
-**Decisão:** Java 25 (LTS), Maven 3.10.0 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.1.2, Spring Data JPA, Spring Modulith 2.1.1, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr; as versões de Hibernate (7.4), Spring Security (7.1), Flyway (12.4), JUnit (6.0) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.1.2. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
+**Decisão:** Java 25 (LTS), Maven 3.10.2 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.2.0, Spring Data JPA, Spring Modulith 2.2.0, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr com o Spring Boot 4.1.2 e atualizado em 27/11/2026 pelos PRs do Dependabot (Spring Boot 4.2.0, Spring Modulith 2.2.0, SpringDoc 3.2.1, Maven 3.10.2); as versões de Hibernate (7.4), Spring Security (7.2), Flyway (12.11), JUnit (6.1) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.2.0. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
 
 **Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente. O ArchUnit não é declarado: vem pelo Spring Modulith, que o usa também em tempo de execução. Declará-lo com escopo `test` impediria a aplicação de subir.
 
@@ -139,7 +141,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 **Contexto:** a [Especificação da API](especificacao-da-api.md) define convenções e o mapa de endpoints, mas a especificação definitiva precisa acompanhar o código, servir ao frontend e permitir testar a API na demonstração.
 
-**Decisão:** gerar a especificação OpenAPI 3 a partir dos controllers com **SpringDoc OpenAPI 3.2.0** (`springdoc-openapi-starter-webmvc-ui`), com Swagger UI configurado para autenticação Bearer (JWT). As rotas `/v3/api-docs/**` e `/swagger-ui/**` ficam liberadas nos perfis `local` e `demo` e desativadas em produção (`springdoc.api-docs.enabled=false`).
+**Decisão:** gerar a especificação OpenAPI 3 a partir dos controllers com **SpringDoc OpenAPI 3.2.1** (`springdoc-openapi-starter-webmvc-ui`), com Swagger UI configurado para autenticação Bearer (JWT). As rotas `/v3/api-docs/**` e `/swagger-ui/**` ficam liberadas nos perfis `local` e `demo` e desativadas em produção (`springdoc.api-docs.enabled=false`).
 
 **Consequências:** (+) documentação sempre igual ao código; (+) facilita a integração com o frontend e a apresentação à banca. (−) exposição indevida da API se a configuração de produção não for aplicada.
 
