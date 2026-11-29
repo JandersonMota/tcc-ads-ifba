@@ -556,7 +556,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +definirAdvogados(Set~UUID~ usuarioIds) void
         +adicionarParte(Parte parte) void
         +registrarMovimentacao(LocalDate data, String descricao) void
-        +arquivar() void
+        +desativar() void
     }
     class NumeroCnj {
         &lt;&lt;value object&gt;&gt;
@@ -566,7 +566,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     class StatusProcesso {
         &lt;&lt;enumeration&gt;&gt;
         ATIVO
-        ARQUIVADO
+        SUSPENSO
+        DESATIVADO
     }
     class Parte {
         &lt;&lt;entidade&gt;&gt;

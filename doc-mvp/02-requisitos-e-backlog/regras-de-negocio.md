@@ -16,14 +16,14 @@
 | RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. | RF06, RF07 |
 | RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04) e é reservado ao dono do escritório: o proprietário não sai dele e nenhum outro usuário entra nele (HU10). *(Confirmada na HU09; reserva do grupo na HU10)* | RF05 |
 | RN08 | Usuário desativado não consegue autenticar; seus registros permanecem. *(Proposta)* | RF04 |
-| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes** e **50 processos ativos** (clientes contam ativos e desativados, e só a exclusão libera vaga; processos arquivados não contam). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação, arquivamento e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
+| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes** e **50 processos** (clientes ativos e desativados, processos em qualquer status: só a exclusão libera vaga). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
 
 ## Jurídico
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN10 | Cliente é Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ); o documento é válido e único dentro do escritório. O CNPJ pode ser alfanumérico (IN RFB 2.229/2024). *(Implementada na HU13: dígitos verificadores conferidos e unicidade por `UNIQUE (tenant_id, documento)`, inclusive com clientes arquivados.)* | RF11 |
-| RN11 | O número CNJ segue o formato `NNNNNNN-DD.AAAA.J.TR.OOOO`, tem dígito verificador válido e é único dentro do escritório. *(Proposta)* | RF12 |
+| RN10 | Cliente é Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ); o documento é válido e único dentro do escritório. O CNPJ pode ser alfanumérico (IN RFB 2.229/2024). *(Implementada na HU13: dígitos verificadores conferidos e unicidade por `UNIQUE (tenant_id, documento)`, inclusive com clientes desativados.)* | RF11 |
+| RN11 | O número CNJ segue o formato `NNNNNNN-DD.AAAA.J.TR.OOOO`, tem dígito verificador válido e é único dentro do escritório. *(Implementada na HU14: dígito verificador módulo 97 da Resolução CNJ 65/2008, segmento e tribunal existentes, tribunal derivado do `J.TR` e unicidade pelo banco, inclusive para desativados.)* | RF12 |
 | RN12 | Um processo pode ter múltiplos clientes, partes e advogados responsáveis (não se limita a Cliente → Processo). | RF13, RF14 |
 | RN13 | Cliente vinculado a processo não pode ser excluído enquanto o vínculo existir; pode ser desativado. *(Proposta; a exclusão de cliente existe desde a HU13, e a verificação entra na HU15, que cria o vínculo.)* | RF11 |
 | RN14 | No MVP, movimentações são inseridas manualmente; a integração com tribunais não faz parte do MVP. | RF15 |

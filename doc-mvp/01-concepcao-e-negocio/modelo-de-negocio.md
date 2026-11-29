@@ -31,7 +31,7 @@ Princípio: **o Free faz o trabalho; o Pago automatiza, escala e colabora.**
 | Escritórios | Cadastro livre |
 | Usuários | **2** (Proprietário + 1 usuário ativo) |
 | Clientes | **50** (ativos e desativados; só a exclusão libera vaga) |
-| Processos | **50 ativos** (arquivados/baixados não contam) |
+| Processos | **50** (em qualquer status; só a exclusão libera vaga) |
 | Atividades, movimentações, lançamentos financeiros | Sem limite de quantidade |
 | Funcionalidades | Todas as obrigatórias do MVP |
 | Cobrança | Não há |
@@ -39,7 +39,7 @@ Princípio: **o Free faz o trabalho; o Pago automatiza, escala e colabora.**
 ### 3.1 Justificativa dos limites
 
 - **Usuários (2):** atende o advogado autônomo com um estagiário ou secretária e permite usar a delegação de atividades, mas um escritório inteiro não opera de graça. É a principal alavanca de conversão para o Pago (até 10 usuários).
-- **Clientes e processos (50):** suficientes para o autônomo começar e perceber valor. Processos arquivados não contam, para não punir o histórico; clientes desativados contam, e só a exclusão libera vaga.
+- **Clientes e processos (50):** suficientes para o autônomo começar e perceber valor. Contam todos os cadastrados, inclusive clientes e processos desativados: só a exclusão libera vaga (decisão do autor na HU13 e na HU14).
 - **Registros operacionais sem limite:** limitar o volume de atividades ou lançamentos desestimula o uso; no Free a limitação é de **funcionalidade**, não de volume.
 
 ### 3.2 Atividades básicas
@@ -65,7 +65,7 @@ Princípio: **o Free faz o trabalho; o Pago automatiza, escala e colabora.**
 
 ### 3.4 Comportamento ao atingir um limite
 
-- Bloqueia apenas a **criação** de novos usuários, clientes ou processos ativos; leitura, edição e arquivamento continuam liberados.
+- Bloqueia apenas a **criação** de novos usuários, clientes ou processos; leitura, edição e desativação continuam liberados.
 - A **exportação** dos dados do escritório é sempre permitida (LGPD e portabilidade).
 - Ao chegar a **80%** do limite, o sistema exibe um aviso. *(Proposta)*
 

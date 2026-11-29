@@ -115,10 +115,25 @@ Registro técnico de vida curta (HU07): dura até o token expirar. A limpeza, se
 
 Endereço em colunas, e não em JSONB, para filtrar por cidade e UF sem mudar o modelo. Telefones em array na própria tabela: são atributos do cliente, sem identidade própria, e ficam sob a mesma RLS. `CHECK` do tipo, do formato do documento por tipo, do estado civil, da qualificação só em PF, do e-mail em minúsculas, dos telefones, do CEP e da UF; índice `(tenant_id, ativo, lower(nome))` para a lista e a busca. Migração `V10__criar_cliente.sql` (HU13).
 
-### processo e relacionadas
+### processo
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id, tenant_id | UUID | |
+| numero_cnj | VARCHAR(20) | só os 20 dígitos do número CNJ (RN11); `UNIQUE (tenant_id, numero_cnj)` (`uk_processo_numero_cnj`) |
+| tribunal | VARCHAR(10) | sigla derivada do `J.TR` do número (`TJBA`, `TRT5`, `TRF1`, `TRE-SP`...), gravada para filtrar e ordenar |
+| comarca | VARCHAR(100) | opcional |
+| vara | VARCHAR(150) | opcional (vara ou órgão julgador) |
+| classe | VARCHAR(150) | opcional (texto livre; a TPU do CNJ fica para depois) |
+| assunto | VARCHAR(200) | opcional (idem) |
+| valor_causa | NUMERIC(15, 2) | opcional, não negativo |
+| data_distribuicao | DATE | opcional; não fica no futuro nem antes do ano do número |
+| status | VARCHAR(10) | `ATIVO`, `SUSPENSO`, `DESATIVADO`; todos contam no limite do plano (RN09) |
+
+O dígito verificador e o tribunal são conferidos pela aplicação (`NumeroCnj`); o banco confere os 20 dígitos, o status e o valor não negativo. Índice `(tenant_id, status, created_at DESC)` para a lista. Migração `V11__criar_processo.sql` (HU14).
+
+### relacionadas ao processo
 | Tabela | Colunas principais |
 |---|---|
-| processo | id, tenant_id, numero_cnj (`UNIQUE (tenant_id, numero_cnj)`), tribunal, comarca, vara, classe, assunto, valor_causa, data_distribuicao, status |
 | processo_cliente | tenant_id, processo_id, cliente_id |
 | processo_advogado | tenant_id, processo_id, usuario_id |
 | parte | id, tenant_id, processo_id, nome, tipo_pessoa, documento, polo (`ATIVO`/`PASSIVO`/`TERCEIRO`) |
@@ -155,7 +170,7 @@ Endereço em colunas, e não em JSONB, para filtrar por cidade e UF sem mudar o 
 | tenant_id | UUID (DEFAULT do tenant da transação) |
 | usuario_id | UUID (nulo só no cadastro público do escritório) |
 | acao | VARCHAR(30) (fato: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`...) |
-| entidade / entidade_id | VARCHAR(60) (`ESCRITORIO`, `USUARIO`, `GRUPO`) / UUID |
+| entidade / entidade_id | VARCHAR(60) (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`) / UUID |
 | ocorrido_em | TIMESTAMPTZ |
 | dados_alterados | JSONB (`{"antes": {...}, "depois": {...}}`) |
 
@@ -174,10 +189,14 @@ V7__adicionar_sessoes_validas_desde_usuario.sql (gestão de usuários)    ✅ im
 V8__nome_grupo_unico_sem_caixa.sql (nome de grupo único sem caixa)        ✅ implementada (HU09)
 V9__criar_registro_auditoria.sql   (auditoria, somente inserção)          ✅ implementada (HU12)
 V10__criar_cliente.sql             (cliente PF/PJ)                          ✅ implementada (HU13)
-V11__criar_processo.sql            (processo, envolvidos, movimentações)
-V12__criar_atividade.sql
-V13__criar_financeiro.sql
+V11__criar_processo.sql            (processo)                               ✅ implementada (HU14)
+V12__...                           (envolvidos do processo – HU15)
+V13__...                           (movimentações – HU16)
+V14__criar_atividade.sql
+V15__criar_financeiro.sql
 ```
+
+O processo foi dividido por história: a `V11` cria só o processo, e os envolvidos (HU15) e as movimentações (HU16) vêm em migrações próprias, para cada branch caber em uma história (Fluxo de Trabalho Git).
 
 A auditoria foi antecipada (era a `V13`), porque a HU12 veio antes dos módulos jurídicos.
 

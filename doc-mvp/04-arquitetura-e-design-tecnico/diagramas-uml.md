@@ -452,7 +452,7 @@ classDiagram
         +definirAdvogados(Set~UUID~ usuarioIds) void
         +adicionarParte(Parte parte) void
         +registrarMovimentacao(LocalDate data, String descricao) void
-        +arquivar() void
+        +desativar() void
     }
     class NumeroCnj {
         <<value object>>
@@ -462,7 +462,8 @@ classDiagram
     class StatusProcesso {
         <<enumeration>>
         ATIVO
-        ARQUIVADO
+        SUSPENSO
+        DESATIVADO
     }
     class Parte {
         <<entidade>>

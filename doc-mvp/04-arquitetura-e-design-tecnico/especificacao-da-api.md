@@ -36,10 +36,10 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 ### Exemplo de erro
 ```json
 {
-  "type": "https://<dominio>/problems/numero-cnj-duplicado",
-  "title": "Número CNJ já cadastrado",
+  "type": "/problemas/numero-cnj-ja-cadastrado",
+  "title": "Conflito com dado existente",
   "status": 409,
-  "detail": "Já existe um processo com o número 0001234-56.2026.8.05.0001.",
+  "detail": "Já existe um processo com este número CNJ no escritório.",
   "instance": "/api/processos"
 }
 ```
@@ -87,6 +87,7 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 |---|---|---|
 | GET/POST | `/api/processos` | `PROCESSO_VISUALIZAR` / `PROCESSO_CRIAR` |
 | GET/PUT/DELETE | `/api/processos/{id}` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` / `PROCESSO_EXCLUIR` |
+| POST | `/api/processos/{id}/suspender`, `/desativar`, `/reativar` | `PROCESSO_EDITAR` (HU14) |
 | PUT | `/api/processos/{id}/clientes` | `PROCESSO_EDITAR` |
 | PUT | `/api/processos/{id}/advogados` | `PROCESSO_EDITAR` |
 | GET/POST | `/api/processos/{id}/partes` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` |
@@ -279,10 +280,41 @@ Cliente de outro escritório responde `404` (`/problemas/cliente-nao-encontrado`
 
 **`DELETE /api/clientes/{id}`**: `204`. Apaga o cliente de vez e libera o documento e a vaga no plano. Na HU15, cliente vinculado a processo passa a ser recusado (RN13).
 
+### Processos (HU14)
+
+Processo de outro escritório responde `404` (`/problemas/processo-nao-encontrado`) em todas as operações. O número CNJ chega com ou sem pontuação e volta formatado (`NNNNNNN-DD.AAAA.J.TR.OOOO`).
+
+```json
+{ "numeroCnj": "0001234-91.2026.8.05.0001", "comarca": "Salvador", "vara": "1ª Vara Cível",
+  "classe": "Procedimento Comum Cível", "assunto": "Indenização por Dano Moral",
+  "valorCausa": 15000.00, "dataDistribuicao": "2026-03-10" }
+```
+
+Só `numeroCnj` é obrigatório; o resto pode ser completado depois. O número precisa ter o dígito verificador certo e um segmento e tribunal que existam (RN11). O tribunal não é enviado: sai do `J.TR` do número (`8.05` → `TJBA`, `5.05` → `TRT5`, `4.01` → `TRF1`). `valorCausa` não é negativo e tem até 2 casas; `dataDistribuicao` não fica no futuro nem antes do ano do número. A resposta traz `{ "id", "numeroCnj", "tribunal", "comarca", "vara", "classe", "assunto", "valorCausa", "dataDistribuicao", "status", "cadastradoEm" }`, com `status` `ATIVO`, `SUSPENSO` ou `DESATIVADO`.
+
+**`GET /api/processos?busca=&status=&page=0&size=20&sort=cadastradoEm,desc`**: página de processos, de todos os status por padrão, do cadastrado mais recente ao mais antigo. `status` filtra um status; `busca` procura o trecho no número (com ou sem pontuação), na classe ou no assunto (sem diferenciar maiúsculas). A ordenação aceita `numeroCnj`, `tribunal`, `status`, `dataDistribuicao` e `cadastradoEm`.
+
+**`GET /api/processos/{id}`**: `200` com o processo, em qualquer status.
+
+**`POST /api/processos`**:
+
+| Resposta | Quando |
+|---|---|
+| `201 Created`, `Location: /api/processos/{id}`, corpo com o processo | processo criado ativo |
+| `400` – Problem Details | número ausente, fora do formato, com dígito verificador errado, de tribunal inexistente ou de ano futuro; valor negativo ou com mais de 2 casas; data no futuro ou antes do ano do número |
+| `409` – `/problemas/numero-cnj-ja-cadastrado` | número já usado por outro processo do escritório, em qualquer status |
+| `422` – `/problemas/limite-do-plano` | o escritório já tem o máximo de processos do plano, em qualquer status (Free: 50; RN09) |
+
+**`PUT /api/processos/{id}`** com o mesmo corpo: `200` com o processo. Substitui os dados inteiros (campo opcional omitido fica vazio), inclusive o número, e vale em qualquer status; o status não muda. Erros: `400`, `404` e `409`.
+
+**`POST /api/processos/{id}/suspender`**, **`/desativar`** e **`/reativar`** (volta para `ATIVO`, de suspenso ou de desativado): `204`, mesmo se o processo já estava no status pedido. Não conferem o limite, porque todo processo já conta nele.
+
+**`DELETE /api/processos/{id}`**: `204`. Apaga o processo de vez e libera o número e a vaga no plano.
+
 ### Auditoria (HU12)
 
 **`GET /api/auditoria`** com `AUDITORIA_VISUALIZAR`: `200` com a página de registros do escritório (20 por página, até 100), sempre do mais recente para o mais antigo. Filtros opcionais:
-- `entidade` (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`) e `entidadeId`;
+- `entidade` (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`) e `entidadeId`;
 - `usuario` (quem fez) e `acao` (ex.: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`);
 - `de` e `ate` em ISO-8601 (ex.: `2026-11-28T00:00:00Z`), período fechado nas duas pontas.
 

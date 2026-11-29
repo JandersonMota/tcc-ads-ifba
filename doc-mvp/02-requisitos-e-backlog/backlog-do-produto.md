@@ -141,9 +141,14 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Com `CLIENTE_EXCLUIR`, excluo o cliente de vez.
 - Cliente de outro escritório → `404` e nunca aparece na lista. Cada mudança fica na auditoria.
 
-**HU14 – Critérios de aceitação**
-- Número CNJ em formato inválido → erro de validação.
-- Número CNJ já cadastrado no mesmo escritório → erro; em outro escritório → permitido.
+**HU14 – Critérios de aceitação** *(os dois primeiros já estavam no backlog; os demais foram escritos na implementação, com as decisões do autor em 29/11/2026: CRUD completo e todo processo contando no limite do plano)*
+- Número CNJ em formato inválido (formato, dígito verificador, segmento ou tribunal inexistente) → `400`.
+- Número CNJ já cadastrado no mesmo escritório, em qualquer status → `409`; em outro escritório → permitido.
+- Com `PROCESSO_CRIAR`, cadastro o processo só com o número ou com comarca, vara, classe, assunto, valor da causa e data de distribuição; ele começa ativo, e o tribunal sai do número.
+- Com `PROCESSO_VISUALIZAR`, listo os processos do escritório, do mais recente ao mais antigo, com busca por número, classe ou assunto e filtro por status.
+- Com `PROCESSO_EDITAR`, edito os dados e suspendo, desativo ou reativo o processo. Com `PROCESSO_EXCLUIR`, excluo de vez.
+- Todo processo conta no limite do plano, qualquer que seja o status (Free: 50); cadastrar além dele → `422`, e só a exclusão libera vaga.
+- Processo de outro escritório → `404` e nunca aparece na lista. Cada mudança fica na auditoria.
 
 ### EP08 – Atividades
 
