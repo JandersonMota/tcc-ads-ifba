@@ -134,24 +134,30 @@ O dígito verificador e o tribunal são conferidos pela aplicação (`NumeroCnj`
 ### relacionadas ao processo
 | Tabela | Colunas principais |
 |---|---|
-| processo_cliente | tenant_id, processo_id, cliente_id |
-| processo_advogado | tenant_id, processo_id, usuario_id |
-| parte | id, tenant_id, processo_id, nome, tipo_pessoa, documento, polo (`ATIVO`/`PASSIVO`/`TERCEIRO`) |
-| movimentacao | id, tenant_id, processo_id, data, descricao, origem (`MANUAL`) |
+| processo_cliente | tenant_id, processo_id, cliente_id (PK `(processo_id, cliente_id)`) |
+| processo_advogado | tenant_id, processo_id, usuario_id (PK `(processo_id, usuario_id)`) |
+| parte | id, tenant_id, processo_id, nome, tipo_pessoa (`PF`/`PJ`), documento (opcional, único no processo), polo (`ATIVO`/`PASSIVO`/`TERCEIRO`) |
+| movimentacao | id, tenant_id, processo_id, data, descricao (até 2.000), origem (`MANUAL`); quem registrou e quando em `created_by` e `created_at` |
 | prazo | id, tenant_id, processo_id, responsavel_id, data_inicio, data_fim, prioridade, status |
 | audiencia | id, tenant_id, processo_id, tipo, data_hora, local, responsavel_id, observacoes |
+
+Envolvidos (HU15, `V12__criar_envolvidos_processo.sql`): as três primeiras tabelas saem com o processo (`ON DELETE CASCADE`) e têm RLS. `processo_cliente` e `processo_advogado` são coleções de IDs (`@ElementCollection`), com `tenant_id` preenchido pelo `DEFAULT` da transação, como `grupo_permissao`; índices `(tenant_id, cliente_id)` (RN13 e HU17) e `(tenant_id, usuario_id)`. `cliente_id` e `usuario_id` não têm chave estrangeira (outros módulos): o cliente vinculado não pode ser excluído (RN13), e o usuário só é desativado. Em `parte`, `uk_parte_documento (processo_id, documento)` e `CHECK` do CPF (11 dígitos) ou CNPJ (14, alfanumérico) conforme o tipo.
+
+Movimentações (HU16, `V13__criar_movimentacao.sql`): `movimentacao` é um agregado próprio do módulo `processo`, ligado pelo `processo_id` com chave estrangeira (mesmo módulo), e sai com o processo (`ON DELETE CASCADE`). `CHECK` da descrição não vazia e da origem `MANUAL` (RN14); índice `(tenant_id, processo_id, data DESC, created_at DESC, id DESC)` na ordem da linha do tempo; RLS.
 
 ### atividade
 | Coluna | Tipo | Observação |
 |---|---|---|
 | id, tenant_id | UUID | |
-| titulo, descricao, tipo | VARCHAR/TEXT | |
+| titulo, descricao, tipo | VARCHAR(200), VARCHAR(5000), VARCHAR(60) | só o título é obrigatório; tipo em texto livre |
 | status | VARCHAR(20) | A_FAZER, EM_ANDAMENTO, CONCLUIDA, REFAZER, BLOQUEADA, CANCELADA |
 | status_anterior | VARCHAR(20) | status antes do bloqueio; preenchido só quando status = BLOQUEADA (RN15) |
 | prioridade | VARCHAR(10) | ALTA, MEDIA, BAIXA |
-| criador_id, responsavel_id, equipe_id | UUID | |
-| cliente_id, processo_id | UUID | sem FK (outros módulos) |
-| prazo | DATE | |
+| responsavel_id | UUID | quem criou, até a delegação (HU19); quem criou fica em `created_by` |
+| cliente_id, processo_id | UUID | opcionais e independentes; sem FK (outros módulos); a exclusão do cliente ou do processo os anula |
+| prazo | DATE | opcional |
+
+`V14__criar_atividade.sql` (HU18): `CHECK` do título não vazio, do status, da prioridade e do status anterior (só em `BLOQUEADA`, vindo de `A_FAZER`, `EM_ANDAMENTO` ou `REFAZER`, RN15); índices `(tenant_id, created_at DESC)`, `(tenant_id, cliente_id)` e `(tenant_id, processo_id)`; RLS. `equipe_id` (equipes, desejável) entra quando as equipes existirem. `V15__indice_atividade_responsavel.sql` (HU21): índice `(tenant_id, responsavel_id, status, prazo)` para "minhas atividades".
 
 ### financeiro (tabelas)
 | Tabela | Colunas principais |
@@ -190,10 +196,11 @@ V8__nome_grupo_unico_sem_caixa.sql (nome de grupo único sem caixa)        ✅ i
 V9__criar_registro_auditoria.sql   (auditoria, somente inserção)          ✅ implementada (HU12)
 V10__criar_cliente.sql             (cliente PF/PJ)                          ✅ implementada (HU13)
 V11__criar_processo.sql            (processo)                               ✅ implementada (HU14)
-V12__...                           (envolvidos do processo – HU15)
-V13__...                           (movimentações – HU16)
-V14__criar_atividade.sql
-V15__criar_financeiro.sql
+V12__criar_envolvidos_processo.sql (envolvidos do processo)                 ✅ implementada (HU15)
+V13__criar_movimentacao.sql        (movimentações do processo)              ✅ implementada (HU16)
+V14__criar_atividade.sql           (atividades)                              ✅ implementada (HU18)
+V15__indice_atividade_responsavel.sql (minhas atividades)                 ✅ implementada (HU21)
+V16__criar_financeiro.sql
 ```
 
 O processo foi dividido por história: a `V11` cria só o processo, e os envolvidos (HU15) e as movimentações (HU16) vêm em migrações próprias, para cada branch caber em uma história (Fluxo de Trabalho Git).

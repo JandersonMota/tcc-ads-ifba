@@ -342,8 +342,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         &lt;&lt;adaptador.saida.persistencia&gt;&gt;
     }
     class IdentidadeApi {
-        &lt;&lt;interface · API pública identidade (proposta)&gt;&gt;
-        +usuarioAtivo(UUID usuarioId) boolean
+        &lt;&lt;interface · API pública identidade (HU15)&gt;&gt;
+        +usuarios(Collection~UUID~ usuarioIds) List~UsuarioResumo~
     }
     class ApplicationEventPublisher {
         &lt;&lt;Spring&gt;&gt;
@@ -534,9 +534,13 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         &lt;&lt;value object&gt;&gt;
     }
     class ClienteApi {
-        &lt;&lt;interface · API pública cliente&gt;&gt;
-        +existe(UUID clienteId) boolean
-        +buscarResumo(UUID clienteId) Optional~ClienteResumo~
+        &lt;&lt;interface · API pública cliente (HU15)&gt;&gt;
+        +travarParaVinculo(UUID clienteId) Optional~ClienteResumo~
+        +resumos(Collection~UUID~ clienteIds) List~ClienteResumo~
+    }
+    class VinculosDoCliente {
+        &lt;&lt;interface · porta do cliente, implementada pelo processo (RN13)&gt;&gt;
+        +possuiProcessos(UUID clienteId) boolean
     }
 
     class Processo {
@@ -555,7 +559,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +vincularClientes(Set~UUID~ clienteIds) void
         +definirAdvogados(Set~UUID~ usuarioIds) void
         +adicionarParte(Parte parte) void
-        +registrarMovimentacao(LocalDate data, String descricao) void
+        +registrarMovimentacao(LocalDate data, String descricao, LocalDate hoje) Movimentacao
+        +alterarMovimentacao(Movimentacao m, LocalDate data, String descricao, LocalDate hoje) boolean
         +desativar() void
     }
     class NumeroCnj {
@@ -583,7 +588,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         TERCEIRO
     }
     class Movimentacao {
-        &lt;&lt;entidade&gt;&gt;
+        &lt;&lt;agregado · por processoId&gt;&gt;
         +LocalDate data
         +String descricao
         +OrigemMovimentacao origem
@@ -610,7 +615,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     }
     class ProcessoApi {
         &lt;&lt;interface · API pública processo&gt;&gt;
-        +existe(UUID processoId) boolean
+        +travarParaVinculo(UUID processoId) Optional~ProcessoResumo~
         +contarAtivos() long
     }
 
@@ -622,7 +627,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     Processo *-- NumeroCnj
     Processo --&gt; StatusProcesso
     Processo "1" *-- "0..*" Parte : partes
-    Processo "1" *-- "0..*" Movimentacao : movimentacoes
+    Processo "1" &lt;.. "0..*" Movimentacao : processoId (agregado próprio, HU16)
     Processo "1" *-- "0..*" Prazo : prazos
     Processo "1" *-- "0..*" Audiencia : audiencias
     Parte --&gt; Polo
@@ -643,7 +648,6 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +String tipo
         +StatusAtividade status
         +Prioridade prioridade
-        +UUID criadorId
         +UUID responsavelId
         +UUID equipeId
         +UUID clienteId
@@ -651,10 +655,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +StatusAtividade statusAnterior
         +LocalDate prazo
         +delegar(UUID responsavelId) AtividadeDelegadaEvent
-        +alterarStatus(StatusAtividade novo) void
-        +bloquear() void
-        +desbloquear() void
-        +reabrir() void
+        +aplicar(AcaoDeStatus acao) boolean
         +comentar(UUID autorId, String texto) void
     }
     class StatusAtividade {
@@ -1008,9 +1009,9 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     G-&gt;&gt;C: POST /api/atividades/{id}/delegar
     Note over C: @PreAuthorize ATIVIDADE_DELEGAR
     C-&gt;&gt;UC: executar(DelegarAtividadeCommand)
-    UC-&gt;&gt;ID: usuarioAtivo(responsavelId)
+    UC-&gt;&gt;ID: usuarios([responsavelId])
     alt responsável inativo ou de outro escritório
-        ID--&gt;&gt;UC: false
+        ID--&gt;&gt;UC: vazio ou ativo = false
         UC--&gt;&gt;C: ResponsavelInvalidoException
         C--&gt;&gt;G: 422 Unprocessable Entity
     else responsável válido

@@ -150,6 +150,26 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Todo processo conta no limite do plano, qualquer que seja o status (Free: 50); cadastrar além dele → `422`, e só a exclusão libera vaga.
 - Processo de outro escritório → `404` e nunca aparece na lista. Cada mudança fica na auditoria.
 
+**HU15 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 29/11/2026: cliente opcional, só cliente ativo entra, advogado é qualquer usuário ativo e documento da parte opcional)*
+- Com `PROCESSO_EDITAR`, informo a lista de clientes do processo, que substitui a atual; lista vazia desvincula todos. Só cliente ativo do escritório entra (senão `422`); quem já estava vinculado continua, mesmo desativado depois.
+- Com `PROCESSO_EDITAR`, informo os advogados responsáveis, que substituem os atuais; só usuário ativo do escritório entra, de qualquer grupo (senão `422`).
+- Com `PROCESSO_EDITAR`, cadastro, edito e removo partes com nome, tipo de pessoa, polo (ativo, passivo, terceiro) e documento opcional; documento inválido → `400`; repetido no mesmo processo → `409`.
+- Com `PROCESSO_VISUALIZAR`, vejo os envolvidos: clientes e advogados com nome e situação, partes por polo e nome.
+- Cliente vinculado a processo, em qualquer status, não pode ser excluído (`422`, RN13), mas pode ser desativado. Excluir o processo leva os vínculos e as partes.
+- Processo de outro escritório → `404` em toda rota. Cada mudança fica na auditoria do processo.
+
+**HU16 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 29/11/2026: editar e excluir, só em processo ativo e data até hoje)*
+- Com `PROCESSO_EDITAR`, registro uma movimentação com data e descrição; ela entra como manual (RN14), com quem registrou e quando. Data no futuro ou antes do ano do número CNJ, ou descrição vazia ou com mais de 2.000 caracteres → `400`.
+- Com `PROCESSO_EDITAR`, edito a data e a descrição de uma movimentação ou a removo de vez.
+- Registrar, editar ou remover em processo suspenso ou desativado → `422`; a linha do tempo continua visível em qualquer status.
+- Com `PROCESSO_VISUALIZAR`, vejo a linha do tempo paginada, da data mais recente para a mais antiga; na mesma data, a registrada por último vem antes.
+- Excluir o processo leva as movimentações. Movimentação de outro processo → `404`; processo de outro escritório → `404` em toda rota. Cada mudança fica na auditoria do processo.
+
+**HU17 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 29/11/2026: cliente inexistente → `404` e a mesma lista de processos)*
+- Com `PROCESSO_VISUALIZAR`, vejo os processos em que o cliente está vinculado, em todos os status, do cadastrado mais recente ao mais antigo, paginados, com os mesmos filtros (`busca`, `status`), ordenação e resposta da lista de processos.
+- Cliente sem processos → lista vazia; cliente desativado continua mostrando os processos dele.
+- Cliente inexistente ou de outro escritório → `404`.
+
 ### EP08 – Atividades
 
 | ID | História | Pontos |
@@ -159,10 +179,31 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | HU20 | Como responsável, quero mudar o status da atividade para informar o andamento. | 3 |
 | HU21 | Como usuário, quero ver as atividades atribuídas a mim, filtrando por status e prioridade. | 3 |
 
-**HU19 – Critérios de aceitação**
-- Sem `ATIVIDADE_DELEGAR` → 403.
-- Responsável de outro escritório ou desativado → erro de validação.
+**HU18 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 29/11/2026: CRUD com lista básica, vínculo opcional, cliente e processo independentes e exclusão que desvincula)*
+- Com `ATIVIDADE_CRIAR`, crio uma atividade com título e, se quiser, descrição, tipo, prioridade (padrão `MEDIA`), prazo, cliente e processo; ela nasce `A_FAZER`, comigo como responsável.
+- Cliente e processo são opcionais e independentes; cliente ou processo desativado, de outro escritório ou inexistente → `422`; processo suspenso entra.
+- Com `ATIVIDADE_EDITAR`, edito os dados e os vínculos; quem já estava vinculado continua, mesmo desativado. Com `ATIVIDADE_EXCLUIR`, excluo de vez.
+- Com `ATIVIDADE_VISUALIZAR`, vejo a lista paginada, da mais recente para a mais antiga, com filtros por cliente e por processo, e o detalhe.
+- Excluir o cliente ou o processo tira o vínculo das atividades, que continuam. Atividade de outro escritório → `404`. Cada mudança fica na auditoria.
+
+**HU19 – Critérios de aceitação** *(os três primeiros já estavam no backlog; os demais foram escritos na implementação, com a orientação do autor em 29/11/2026: delegam o proprietário, o gerente e o advogado)*
+- Sem `ATIVIDADE_DELEGAR` → 403. Nos grupos padrão, delegam o Proprietário, o Gerente e o Advogado; o Estagiário e o Usuário não.
+- Responsável de outro escritório, desativado ou inexistente → erro de validação (`422`).
 - A delegação publica `AtividadeDelegadaEvent` e é registrada na auditoria.
+- O novo responsável é qualquer usuário ativo do escritório; o status não muda. Atividade concluída ou cancelada não é delegada (`422`); delegar a quem já é o responsável não muda nada.
+- Atividade de outro escritório → `404`.
+
+**HU20 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 29/11/2026: o responsável ou quem tem `ATIVIDADE_EDITAR`, uma rota por ação e concluída ou cancelada sem edição)*
+- O responsável pela atividade, ou quem tem `ATIVIDADE_EDITAR`, muda o status com as ações iniciar, concluir, reabrir, retomar, bloquear, desbloquear e cancelar (RN15); sem nenhum dos dois → `403`.
+- Bloquear guarda o status anterior, e desbloquear volta a ele; `CANCELADA` é final; ação fora do fluxo → `422`; repetir a ação do status atual não muda nada.
+- Atividade concluída ou cancelada não é editada nem delegada (`422`); reabrir libera a concluída; excluir continua valendo.
+- Atividade de outro escritório → `404`. Cada mudança fica na auditoria.
+
+**HU21 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 30/11/2026: `responsavel=eu` ou um ID, vários status com padrão pendentes e ordem por prazo e prioridade)*
+- Com `ATIVIDADE_VISUALIZAR`, `responsavel=eu` traz as atividades que estão comigo (criadas ou delegadas a mim); `responsavel=<id>`, as de outro usuário do escritório.
+- `status` e `prioridade` aceitam um ou mais valores e combinam com os demais filtros; sem `status`, só as pendentes (sem concluídas e canceladas).
+- A lista vem do prazo mais próximo (sem prazo no fim) e, no mesmo prazo, da prioridade mais alta; `sort` explícito substitui essa ordem.
+- Valor inválido nos filtros → `400`; responsável de outro escritório não traz nada.
 
 ### EP10 e EP12 – Financeiro e dashboard
 

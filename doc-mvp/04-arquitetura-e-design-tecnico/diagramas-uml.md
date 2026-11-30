@@ -214,8 +214,8 @@ classDiagram
         <<adaptador.saida.persistencia>>
     }
     class IdentidadeApi {
-        <<interface · API pública identidade (proposta)>>
-        +usuarioAtivo(UUID usuarioId) boolean
+        <<interface · API pública identidade (HU15)>>
+        +usuarios(Collection~UUID~ usuarioIds) List~UsuarioResumo~
     }
     class ApplicationEventPublisher {
         <<Spring>>
@@ -430,9 +430,13 @@ classDiagram
         <<value object>>
     }
     class ClienteApi {
-        <<interface · API pública cliente>>
-        +existe(UUID clienteId) boolean
-        +buscarResumo(UUID clienteId) Optional~ClienteResumo~
+        <<interface · API pública cliente (HU15)>>
+        +travarParaVinculo(UUID clienteId) Optional~ClienteResumo~
+        +resumos(Collection~UUID~ clienteIds) List~ClienteResumo~
+    }
+    class VinculosDoCliente {
+        <<interface · porta do cliente, implementada pelo processo (RN13)>>
+        +possuiProcessos(UUID clienteId) boolean
     }
 
     class Processo {
@@ -451,7 +455,8 @@ classDiagram
         +vincularClientes(Set~UUID~ clienteIds) void
         +definirAdvogados(Set~UUID~ usuarioIds) void
         +adicionarParte(Parte parte) void
-        +registrarMovimentacao(LocalDate data, String descricao) void
+        +registrarMovimentacao(LocalDate data, String descricao, LocalDate hoje) Movimentacao
+        +alterarMovimentacao(Movimentacao m, LocalDate data, String descricao, LocalDate hoje) boolean
         +desativar() void
     }
     class NumeroCnj {
@@ -479,7 +484,7 @@ classDiagram
         TERCEIRO
     }
     class Movimentacao {
-        <<entidade>>
+        <<agregado · por processoId>>
         +LocalDate data
         +String descricao
         +OrigemMovimentacao origem
@@ -506,7 +511,7 @@ classDiagram
     }
     class ProcessoApi {
         <<interface · API pública processo>>
-        +existe(UUID processoId) boolean
+        +travarParaVinculo(UUID processoId) Optional~ProcessoResumo~
         +contarAtivos() long
     }
 
@@ -518,7 +523,7 @@ classDiagram
     Processo *-- NumeroCnj
     Processo --> StatusProcesso
     Processo "1" *-- "0..*" Parte : partes
-    Processo "1" *-- "0..*" Movimentacao : movimentacoes
+    Processo "1" <.. "0..*" Movimentacao : processoId (agregado próprio, HU16)
     Processo "1" *-- "0..*" Prazo : prazos
     Processo "1" *-- "0..*" Audiencia : audiencias
     Parte --> Polo
@@ -543,7 +548,6 @@ classDiagram
         +String tipo
         +StatusAtividade status
         +Prioridade prioridade
-        +UUID criadorId
         +UUID responsavelId
         +UUID equipeId
         +UUID clienteId
@@ -551,10 +555,7 @@ classDiagram
         +StatusAtividade statusAnterior
         +LocalDate prazo
         +delegar(UUID responsavelId) AtividadeDelegadaEvent
-        +alterarStatus(StatusAtividade novo) void
-        +bloquear() void
-        +desbloquear() void
-        +reabrir() void
+        +aplicar(AcaoDeStatus acao) boolean
         +comentar(UUID autorId, String texto) void
     }
     class StatusAtividade {
@@ -943,9 +944,9 @@ sequenceDiagram
     G->>C: POST /api/atividades/{id}/delegar
     Note over C: @PreAuthorize ATIVIDADE_DELEGAR
     C->>UC: executar(DelegarAtividadeCommand)
-    UC->>ID: usuarioAtivo(responsavelId)
+    UC->>ID: usuarios([responsavelId])
     alt responsável inativo ou de outro escritório
-        ID-->>UC: false
+        ID-->>UC: vazio ou ativo = false
         UC-->>C: ResponsavelInvalidoException
         C-->>G: 422 Unprocessable Entity
     else responsável válido

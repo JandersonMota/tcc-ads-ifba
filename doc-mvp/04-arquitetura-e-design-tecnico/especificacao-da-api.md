@@ -88,21 +88,24 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 | GET/POST | `/api/processos` | `PROCESSO_VISUALIZAR` / `PROCESSO_CRIAR` |
 | GET/PUT/DELETE | `/api/processos/{id}` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` / `PROCESSO_EXCLUIR` |
 | POST | `/api/processos/{id}/suspender`, `/desativar`, `/reativar` | `PROCESSO_EDITAR` (HU14) |
-| PUT | `/api/processos/{id}/clientes` | `PROCESSO_EDITAR` |
-| PUT | `/api/processos/{id}/advogados` | `PROCESSO_EDITAR` |
-| GET/POST | `/api/processos/{id}/partes` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` |
-| GET/POST | `/api/processos/{id}/movimentacoes` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` |
+| GET | `/api/processos/{id}/envolvidos` | `PROCESSO_VISUALIZAR` (HU15) |
+| PUT | `/api/processos/{id}/clientes` | `PROCESSO_EDITAR` (HU15) |
+| PUT | `/api/processos/{id}/advogados` | `PROCESSO_EDITAR` (HU15) |
+| GET/POST | `/api/processos/{id}/partes` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` (HU15) |
+| PUT/DELETE | `/api/processos/{id}/partes/{parteId}` | `PROCESSO_EDITAR` (HU15) |
+| GET/POST | `/api/processos/{id}/movimentacoes` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` (HU16) |
+| GET/PUT/DELETE | `/api/processos/{id}/movimentacoes/{movimentacaoId}` | `PROCESSO_VISUALIZAR` / `PROCESSO_EDITAR` (HU16) |
 | GET/POST | `/api/processos/{id}/prazos` | *a classificar* |
 | GET/POST | `/api/processos/{id}/audiencias` | *a classificar* |
 
 ### Atividades
 | Método | Caminho | Permissão |
 |---|---|---|
-| GET | `/api/atividades?responsavel=eu&status=&prioridade=` | `ATIVIDADE_VISUALIZAR` |
-| POST | `/api/atividades` | `ATIVIDADE_CRIAR` |
-| GET/PUT/DELETE | `/api/atividades/{id}` | `ATIVIDADE_VISUALIZAR` / `ATIVIDADE_EDITAR` / `ATIVIDADE_EXCLUIR` |
-| POST | `/api/atividades/{id}/delegar` | `ATIVIDADE_DELEGAR` |
-| POST | `/api/atividades/{id}/status` | `ATIVIDADE_EDITAR` ou responsável |
+| GET | `/api/atividades?responsavel=eu&status=&prioridade=&clienteId=&processoId=` | `ATIVIDADE_VISUALIZAR` (HU18, HU21) |
+| POST | `/api/atividades` | `ATIVIDADE_CRIAR` (HU18) |
+| GET/PUT/DELETE | `/api/atividades/{id}` | `ATIVIDADE_VISUALIZAR` / `ATIVIDADE_EDITAR` / `ATIVIDADE_EXCLUIR` (HU18) |
+| POST | `/api/atividades/{id}/delegar` | `ATIVIDADE_DELEGAR` (HU19) |
+| POST | `/api/atividades/{id}/iniciar`, `/concluir`, `/reabrir`, `/retomar`, `/bloquear`, `/desbloquear`, `/cancelar` | `ATIVIDADE_EDITAR` ou responsável (HU20) |
 
 ### Financeiro
 | Método | Caminho | Permissão |
@@ -278,7 +281,7 @@ Cliente de outro escritório responde `404` (`/problemas/cliente-nao-encontrado`
 
 **`POST /api/clientes/{id}/reativar`**: `204`, mesmo se já estava ativo. Não confere o limite, porque o desativado já conta nele.
 
-**`DELETE /api/clientes/{id}`**: `204`. Apaga o cliente de vez e libera o documento e a vaga no plano. Na HU15, cliente vinculado a processo passa a ser recusado (RN13).
+**`DELETE /api/clientes/{id}`**: `204`. Apaga o cliente de vez e libera o documento e a vaga no plano. Cliente vinculado a processo, em qualquer status, responde `422` (`/problemas/cliente-vinculado-a-processo`, RN13, HU15): desvincule-o ou desative-o.
 
 ### Processos (HU14)
 
@@ -309,12 +312,137 @@ Só `numeroCnj` é obrigatório; o resto pode ser completado depois. O número p
 
 **`POST /api/processos/{id}/suspender`**, **`/desativar`** e **`/reativar`** (volta para `ATIVO`, de suspenso ou de desativado): `204`, mesmo se o processo já estava no status pedido. Não conferem o limite, porque todo processo já conta nele.
 
-**`DELETE /api/processos/{id}`**: `204`. Apaga o processo de vez e libera o número e a vaga no plano.
+**`DELETE /api/processos/{id}`**: `204`. Apaga o processo de vez, com os vínculos e as partes (HU15), e libera o número e a vaga no plano.
+
+### Envolvidos do processo (HU15)
+
+Clientes, advogados responsáveis e partes (RN12). Valem para processo em qualquer status; processo de outro escritório responde `404` (`/problemas/processo-nao-encontrado`) em todas as rotas. Ler exige `PROCESSO_VISUALIZAR`; mudar, `PROCESSO_EDITAR`. Nenhum envolvido é obrigatório, e o processo tem até 50 de cada.
+
+**`GET /api/processos/{id}/envolvidos`**: `200` com os três grupos. Clientes e advogados em ordem de nome; partes por polo (`ATIVO`, `PASSIVO`, `TERCEIRO`) e nome. Desativado continua aparecendo, com `ativo: false`.
+
+```json
+{ "clientes":  [ { "id": "…", "tipo": "PF", "nome": "Ana Souza", "documento": "52998224725", "ativo": true } ],
+  "advogados": [ { "id": "…", "nome": "Helena", "email": "helena@exemplo.com", "ativo": true } ],
+  "partes":    [ { "id": "…", "nome": "Ana Souza", "tipoPessoa": "PF", "documento": "52998224725", "polo": "ATIVO" },
+                 { "id": "…", "nome": "Banco Exemplo S.A.", "tipoPessoa": "PJ", "documento": null, "polo": "PASSIVO" } ] }
+```
+
+**`PUT /api/processos/{id}/clientes`** com `{ "clienteIds": [...] }`: substitui o conjunto inteiro (`[]` desvincula todos; IDs repetidos contam uma vez) e responde `200` com os clientes vinculados. **`PUT /api/processos/{id}/advogados`** com `{ "advogadoIds": [...] }`: o mesmo para os usuários responsáveis, de qualquer grupo.
+
+| Resposta | Quando |
+|---|---|
+| `400` – Problem Details | campo ausente, item vazio ou ID inválido; mais de 50 |
+| `422` – `/problemas/cliente-nao-vinculavel` | cliente novo desativado, inexistente ou de outro escritório; quem já estava vinculado continua, mesmo desativado |
+| `422` – `/problemas/advogado-nao-vinculavel` | usuário novo desativado, inexistente ou de outro escritório; quem já era responsável continua |
+
+**`GET /api/processos/{id}/partes`**: `200` com as partes, na mesma ordem dos envolvidos. **`POST /api/processos/{id}/partes`** com `{ "nome", "tipoPessoa", "documento", "polo" }`: `201`, `Location: /api/processos/{id}/partes/{parteId}`. **`PUT /api/processos/{id}/partes/{parteId}`** com o mesmo corpo: `200`, substitui os dados inteiros. **`DELETE /api/processos/{id}/partes/{parteId}`**: `204`. Parte de outro processo: `404` (`/problemas/parte-nao-encontrada`).
+
+Nome (até 200), `tipoPessoa` (`PF` ou `PJ`) e `polo` são obrigatórios. O documento é opcional; quando vem, com ou sem pontuação, é um CPF (PF) ou CNPJ (PJ, inclusive alfanumérico) válido e volta sem pontuação. Erros: `400` (dado ausente ou inválido) e `409` (`/problemas/documento-da-parte-repetido`, documento de outra parte do mesmo processo; em outro processo é permitido).
+
+### Movimentações do processo (HU16)
+
+A linha do tempo do processo (RF15). No MVP toda movimentação é manual (RN14). Ler vale em qualquer status, com `PROCESSO_VISUALIZAR`; registrar, editar e remover exigem `PROCESSO_EDITAR` e processo ativo. Processo de outro escritório responde `404` (`/problemas/processo-nao-encontrado`) em todas as rotas.
+
+**`GET /api/processos/{id}/movimentacoes`**: `200` com a página (20 por padrão), da data mais recente para a mais antiga; na mesma data, a registrada por último vem antes. A ordem é fixa: `sort` é ignorado. **`GET .../movimentacoes/{movimentacaoId}`**: `200` com uma movimentação.
+
+```json
+{ "content": [ { "id": "…", "data": "2026-08-20", "descricao": "Sentença publicada", "origem": "MANUAL",
+    "registradaPor": "…", "registradaEm": "2026-08-20T17:41:03.112Z" } ],
+  "page": { "size": 20, "number": 0, "totalElements": 1, "totalPages": 1 } }
+```
+
+**`POST /api/processos/{id}/movimentacoes`** com `{ "data": "2026-08-20", "descricao": "Sentença publicada" }`: `201`, `Location: /api/processos/{id}/movimentacoes/{movimentacaoId}`. **`PUT .../movimentacoes/{movimentacaoId}`** com o mesmo corpo: `200`, substitui a data e a descrição. **`DELETE .../movimentacoes/{movimentacaoId}`**: `204`, remove de vez.
+
+| Resposta | Quando |
+|---|---|
+| `400` – Problem Details | data ausente, inválida, no futuro (fuso `America/Sao_Paulo`) ou antes do ano do número CNJ; descrição vazia ou com mais de 2.000 caracteres |
+| `404` – `/problemas/movimentacao-nao-encontrada` | movimentação inexistente ou de outro processo |
+| `422` – `/problemas/processo-nao-ativo` | processo suspenso ou desativado (no `POST`, `PUT` e `DELETE`); reative-o para continuar |
+
+Excluir o processo leva as movimentações. Na auditoria do processo: `MOVIMENTACAO_REGISTRADA`, `MOVIMENTACAO_ALTERADA` (só os campos que mudaram) e `MOVIMENTACAO_REMOVIDA`, sempre com o `movimentacaoId`.
+
+### Processos do cliente (HU17)
+
+**`GET /api/clientes/{id}/processos`** com `PROCESSO_VISUALIZAR`: `200` com os processos em que o cliente está vinculado (RF13), na mesma resposta, paginação, ordenação (`sort`) e filtros (`busca`, `status`) de `GET /api/processos`; todos os status por padrão, do cadastrado mais recente ao mais antigo. Cliente sem processos: lista vazia; cliente desativado continua listando. Cliente inexistente ou de outro escritório: `404` (`/problemas/cliente-nao-encontrado`); `status` desconhecido: `400`. A rota fica sob o cliente, mas é respondida pelo módulo `processo`, dono do vínculo.
+
+### Atividades (HU18)
+
+Atividades do escritório (RF18). Atividade de outro escritório responde `404` (`/problemas/atividade-nao-encontrada`) e nunca aparece na lista.
+
+**`POST /api/atividades`** com `ATIVIDADE_CRIAR`: `201`, `Location: /api/atividades/{id}`. Nasce `A_FAZER`, com quem criou como responsável (delegar é a HU19).
+
+```json
+{ "titulo": "Protocolar contestação", "descricao": "Prazo de 15 dias", "tipo": "Petição",
+  "prioridade": "ALTA", "prazo": "2026-12-05", "clienteId": "…", "processoId": "…" }
+```
+
+Só o título é obrigatório (até 200). Descrição até 5.000, tipo em texto livre até 60, `prioridade` `ALTA`, `MEDIA` (padrão) ou `BAIXA`, prazo em qualquer data. Cliente e processo são opcionais e independentes: o cliente não precisa estar vinculado ao processo.
+
+**`PUT /api/atividades/{id}`** com `ATIVIDADE_EDITAR` e o mesmo corpo: `200`, substitui os dados inteiros (cliente ou processo ausente desvincula). Status e responsável não mudam aqui. **`DELETE /api/atividades/{id}`** com `ATIVIDADE_EXCLUIR`: `204`, exclui de vez.
+
+**`GET /api/atividades`** com `ATIVIDADE_VISUALIZAR`: `200` com a página (20 por padrão). Filtros opcionais, combináveis (HU18, HU21):
+- `responsavel=eu` (o usuário do token: "minhas atividades") ou `responsavel=<id>` (outro usuário do escritório);
+- `status`, com um ou mais valores (`status=A_FAZER&status=EM_ANDAMENTO` ou `status=A_FAZER,EM_ANDAMENTO`); **sem `status`, só as pendentes** (`A_FAZER`, `EM_ANDAMENTO`, `REFAZER`, `BLOQUEADA`);
+- `prioridade`, com um ou mais valores; sem ela, todas;
+- `clienteId` e `processoId`.
+
+Ordem padrão: prazo mais próximo primeiro, sem prazo no fim; no mesmo prazo, `ALTA`, `MEDIA`, `BAIXA`; depois a criada mais recente. `sort` (`titulo`, `prazo`, `criadaEm`) substitui essa ordem. `responsavel` que não é `eu` nem UUID, ou `status`/`prioridade` desconhecidos: `400`. **`GET /api/atividades/{id}`**: `200`.
+
+```json
+{ "id": "…", "titulo": "Protocolar contestação", "descricao": "Prazo de 15 dias", "tipo": "Petição",
+  "status": "A_FAZER", "prioridade": "ALTA", "prazo": "2026-12-05", "clienteId": "…", "processoId": "…",
+  "responsavelId": "…", "criadaPor": "…", "criadaEm": "2026-11-29T18:02:11.204Z", "atualizadaEm": "…" }
+```
+
+| Resposta | Quando |
+|---|---|
+| `400` – Problem Details | título ausente ou longo; prioridade desconhecida; prazo ou ID inválido |
+| `422` – `/problemas/cliente-nao-vinculavel` | cliente novo desativado, inexistente ou de outro escritório; quem já estava vinculado continua |
+| `422` – `/problemas/processo-nao-vinculavel` | processo novo desativado, inexistente ou de outro escritório; suspenso entra |
+
+Excluir o cliente ou o processo tira o vínculo das atividades, que continuam (alguns instantes depois, porque roda após o commit). Na auditoria (entidade `ATIVIDADE`): `ATIVIDADE_CRIADA`, `ATIVIDADE_ALTERADA` (só os campos que mudaram) e `ATIVIDADE_EXCLUIDA`.
+
+### Delegar atividade (HU19)
+
+**`POST /api/atividades/{id}/delegar`** com `ATIVIDADE_DELEGAR` e `{ "responsavelId": "…" }`: `200` com a atividade e o novo responsável; o status não muda. Nos grupos padrão, delegam o Proprietário, o Gerente e o Advogado; o Estagiário e o Usuário recebem `403` (RN16, Matriz de Permissões). O novo responsável é qualquer usuário ativo do escritório, de qualquer grupo. Delegar a quem já é o responsável responde `200` sem mudar nada.
+
+| Resposta | Quando |
+|---|---|
+| `400` – Problem Details | `responsavelId` ausente ou inválido |
+| `404` – `/problemas/atividade-nao-encontrada` | atividade inexistente ou de outro escritório |
+| `422` – `/problemas/responsavel-nao-delegavel` | usuário desativado, inexistente ou de outro escritório |
+| `422` – `/problemas/atividade-finalizada` | atividade concluída (reabra antes, HU20) ou cancelada |
+
+Publica `AtividadeDelegadaEvent` (para a notificação do RN17, quando existir) e registra `ATIVIDADE_DELEGADA` na auditoria, com o `responsavelId` antes e depois.
+
+### Status da atividade (HU20)
+
+Uma rota por ação do diagrama de estados (RN15), todas `POST` sem corpo, respondendo `200` com a atividade. Pode o responsável pela atividade ou quem tem `ATIVIDADE_EDITAR`; sem nenhum dos dois, `403`. Ser responsável não libera editar, delegar nem excluir.
+
+| Ação | De | Para |
+|---|---|---|
+| `/api/atividades/{id}/iniciar` | `A_FAZER` | `EM_ANDAMENTO` |
+| `/concluir` | `EM_ANDAMENTO` | `CONCLUIDA` |
+| `/reabrir` | `CONCLUIDA` | `REFAZER` |
+| `/retomar` | `REFAZER` | `EM_ANDAMENTO` |
+| `/bloquear` | `A_FAZER`, `EM_ANDAMENTO`, `REFAZER` | `BLOQUEADA` (guarda o status em `statusAnterior`) |
+| `/desbloquear` | `BLOQUEADA` | o `statusAnterior` (que volta a `null`) |
+| `/cancelar` | `A_FAZER`, `EM_ANDAMENTO`, `REFAZER`, `BLOQUEADA` | `CANCELADA` (final) |
+
+Pedir a ação cujo destino já é o status atual (ex.: concluir uma concluída) responde `200` sem mudar nada. Atividade `CONCLUIDA` ou `CANCELADA` não é editada (`PUT`) nem delegada: `422` (`/problemas/atividade-finalizada`); reabrir libera a concluída, e excluir continua valendo.
+
+| Resposta | Quando |
+|---|---|
+| `403` – `/problemas/sem-permissao` | sem `ATIVIDADE_EDITAR` e sem ser o responsável (também para atividade de outro escritório) |
+| `404` – `/problemas/atividade-nao-encontrada` | com a permissão, atividade inexistente ou de outro escritório |
+| `422` – `/problemas/transicao-de-status-invalida` | ação que não vale para o status atual (ex.: retomar uma cancelada) |
+
+Na auditoria: `ATIVIDADE_STATUS_ALTERADO`, com `{ status }` antes e `{ status, acao }` depois.
 
 ### Auditoria (HU12)
 
 **`GET /api/auditoria`** com `AUDITORIA_VISUALIZAR`: `200` com a página de registros do escritório (20 por página, até 100), sempre do mais recente para o mais antigo. Filtros opcionais:
-- `entidade` (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`) e `entidadeId`;
+- `entidade` (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`, `ATIVIDADE`) e `entidadeId`;
 - `usuario` (quem fez) e `acao` (ex.: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`);
 - `de` e `ate` em ISO-8601 (ex.: `2026-11-28T00:00:00Z`), período fechado nas duas pontas.
 

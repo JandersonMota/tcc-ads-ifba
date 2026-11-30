@@ -24,16 +24,16 @@
 |---|---|---|
 | RN10 | Cliente é Pessoa Física (CPF) ou Pessoa Jurídica (CNPJ); o documento é válido e único dentro do escritório. O CNPJ pode ser alfanumérico (IN RFB 2.229/2024). *(Implementada na HU13: dígitos verificadores conferidos e unicidade por `UNIQUE (tenant_id, documento)`, inclusive com clientes desativados.)* | RF11 |
 | RN11 | O número CNJ segue o formato `NNNNNNN-DD.AAAA.J.TR.OOOO`, tem dígito verificador válido e é único dentro do escritório. *(Implementada na HU14: dígito verificador módulo 97 da Resolução CNJ 65/2008, segmento e tribunal existentes, tribunal derivado do `J.TR` e unicidade pelo banco, inclusive para desativados.)* | RF12 |
-| RN12 | Um processo pode ter múltiplos clientes, partes e advogados responsáveis (não se limita a Cliente → Processo). | RF13, RF14 |
-| RN13 | Cliente vinculado a processo não pode ser excluído enquanto o vínculo existir; pode ser desativado. *(Proposta; a exclusão de cliente existe desde a HU13, e a verificação entra na HU15, que cria o vínculo.)* | RF11 |
-| RN14 | No MVP, movimentações são inseridas manualmente; a integração com tribunais não faz parte do MVP. | RF15 |
+| RN12 | Um processo pode ter múltiplos clientes, partes e advogados responsáveis (não se limita a Cliente → Processo). *(Implementada na HU15: até 50 de cada; nenhum é obrigatório; só cliente e usuário ativos entram, e quem já estava continua se for desativado.)* | RF13, RF14 |
+| RN13 | Cliente vinculado a processo não pode ser excluído enquanto o vínculo existir; pode ser desativado. *(Implementada na HU15: vale para processo em qualquer status, `422` `/problemas/cliente-vinculado-a-processo`, com travas `FOR UPDATE`/`FOR SHARE` contra vínculo e exclusão simultâneos.)* | RF11 |
+| RN14 | No MVP, movimentações são inseridas manualmente; a integração com tribunais não faz parte do MVP. *(Implementada na HU16: origem sempre `MANUAL`, gravada pelo sistema e fora do corpo da requisição.)* | RF15 |
 
 ## Operacional
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN15 | Fluxo de status da atividade: A FAZER → EM ANDAMENTO → CONCLUÍDA; atividade concluída pode ser reaberta e passa para REFAZER, de onde é retomada para EM ANDAMENTO. BLOQUEADA e CANCELADA podem ocorrer a partir de qualquer status não final (A FAZER, EM ANDAMENTO, REFAZER). Ao bloquear, o sistema guarda o status anterior; ao desbloquear, a atividade volta exatamente a esse status. BLOQUEADA também pode ser cancelada. CANCELADA é final. | RF20 |
-| RN16 | Delegar exige a permissão `ATIVIDADE_DELEGAR`; o responsável deve ser usuário ativo do mesmo escritório. | RF19 |
+| RN15 | Fluxo de status da atividade: A FAZER → EM ANDAMENTO → CONCLUÍDA; atividade concluída pode ser reaberta e passa para REFAZER, de onde é retomada para EM ANDAMENTO. BLOQUEADA e CANCELADA podem ocorrer a partir de qualquer status não final (A FAZER, EM ANDAMENTO, REFAZER). Ao bloquear, o sistema guarda o status anterior; ao desbloquear, a atividade volta exatamente a esse status. BLOQUEADA também pode ser cancelada. CANCELADA é final. *(Implementada na HU20: uma rota por ação; ação fora do fluxo → `422` `/problemas/transicao-de-status-invalida`; repetir a ação do status atual não muda nada; concluída e cancelada não são editadas nem delegadas.)* | RF20 |
+| RN16 | Delegar exige a permissão `ATIVIDADE_DELEGAR`; o responsável deve ser usuário ativo do mesmo escritório. *(Implementada na HU19: nos grupos padrão, a permissão é do Proprietário, do Gerente e do Advogado; responsável inválido → `422` `/problemas/responsavel-nao-delegavel`.)* | RF19 |
 | RN17 | Atividade delegada gera notificação ao responsável (quando RF37 for implementado). | RF19, RF37 |
 
 ## Financeiro
