@@ -1,6 +1,6 @@
 # Registros de Decisão de Arquitetura (ADRs)
 
-> **Escopo:** MVP (TCC) · **Atualizado em:** 28/11/2026
+> **Escopo:** MVP (TCC) · **Atualizado em:** 03/12/2026
 
 Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
 
@@ -83,6 +83,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 **Decisão:** um módulo `portabilidade` para backup e exportação do escritório, obtendo dados pela API pública dos módulos. Backup do banco inteiro é responsabilidade de infraestrutura (`pg_dump`/snapshot).
 
 **Consequências:** (+) sem duplicação; respeita as fronteiras. (−) cada módulo precisa expor uma operação de exportação por tenant.
+
+**Implementação (HU35, 03/12/2026):** em vez de a `portabilidade` chamar a API pública de cada módulo (o que a faria depender de todos e trafegar objetos de domínio), o contrato fica no `compartilhado` (`FonteDeExportacao`, `SaidaDaExportacao`, `ConjuntoDeDados`) e cada módulo o implementa no seu `adaptador.saida.persistencia`, dizendo quais das suas tabelas e colunas saem (sem `tenant_id`, hash de senha, controle de sessão e chave interna do armazenamento). A `portabilidade` recebe todas as fontes por injeção e não depende de nenhum módulo; o dono das tabelas continua sendo o único que as lê. Todas as fontes são lidas numa transação só leitura `REPEATABLE READ`, o mesmo retrato do banco para o pacote inteiro, linha a linha (cursor). O pacote é um ZIP com uma tabela por arquivo (JSON no backup; CSV ou JSON na exportação), os arquivos dos documentos e um `manifesto.json` com o SHA-256 de cada arquivo, gerado em segundo plano depois do commit do pedido e guardado no armazenamento de arquivos (ADR-017) por 7 dias. Restaurar fica fora do MVP; o manifesto versionado deixa a porta aberta.
 
 ---
 
@@ -260,6 +262,33 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 - se o `iat` não é anterior a `usuario.sessoes_validas_desde` (`V7`).
 
 Assim, desativar um usuário derruba na hora os tokens que ele já tinha, e reativá-lo não devolve a validade a eles. O número de consultas por requisição não muda, e o filtro passa a exigir também a claim `iat`.
+
+---
+
+<a id="adr-017"></a>
+
+## ADR-017 – Armazenamento dos documentos: porta com adaptadores de disco e S3
+**Status:** Aceita (decisão do autor, 03/12/2026)
+
+**Contexto:** a HU33 (RF36) anexa arquivos de até 25 MB a clientes, processos, atividades e contratos. O conteúdo precisa ficar isolado por escritório, sobreviver a reinícios e não pesar no banco. O README prevê o "Storage" como adaptador de saída, mas não escolhia o produto.
+
+**Decisão:**
+- Os metadados ficam na tabela `documento` (`V26`, com `tenant_id` e RLS); o conteúdo, atrás da porta `ArmazenamentoDeArquivos` (gravar, abrir, remover), na chave `<tenant>/<uuid>` gerada pela aplicação: o nome enviado nunca vira caminho.
+- Dois adaptadores, escolhidos por `juridora.armazenamento.tipo`: `DISCO` (padrão: uma pasta local, para desenvolvimento, testes e instalação com uma instância só) e `S3` (AWS SDK v2, para AWS S3 ou serviços compatíveis como MinIO e Cloudflare R2, com endpoint e acesso por caminho configuráveis; credenciais do ambiente quando não informadas). O bucket é criado e protegido fora da aplicação (privado, versionado, com criptografia do lado do servidor).
+- O upload segue o OWASP File Upload Cheat Sheet: lista de extensões aceitas, assinatura do conteúdo conferida, tamanho máximo, tipo de conteúdo definido pelo servidor, download sempre como anexo com `nosniff`.
+- O conteúdo é gravado fora da transação; os metadados, numa transação curta que trava o dono (`FOR SHARE`) e a cota do plano (trava consultiva). Se ela falhar, o conteúdo é apagado; na exclusão, o conteúdo sai depois do commit.
+
+**Alternativas descartadas:**
+- *Conteúdo no PostgreSQL (`bytea`):* backup e RLS de graça, mas aumenta o banco, os backups e a memória das consultas; desaconselhado acima de poucos MB por arquivo.
+- *Só disco local:* não atende várias instâncias da aplicação nem armazenamento gerenciado.
+- *Só S3:* exigiria um serviço S3 em todo ambiente de desenvolvimento e teste.
+
+**Consequências:**
+- (+) Trocar de armazenamento é configuração; o domínio e os casos de uso não mudam.
+- (+) Arquivos fora do banco: o PostgreSQL fica pequeno, e o S3 oferece durabilidade, versionamento e ciclo de vida.
+- (−) Banco e armazenamento não têm transação comum: uma falha entre os dois pode deixar um arquivo órfão (sem metadados, invisível), registrado em log. Nunca fica metadado sem arquivo, salvo exclusão manual no armazenamento.
+- (−) O backup do escritório (HU35) precisa levar também o conteúdo do armazenamento. Na HU35, a porta e os adaptadores passaram para o `compartilhado` (`compartilhado.armazenamento`, `compartilhado.infraestrutura.armazenamento`), usados também pela `portabilidade` para guardar os pacotes de backup e exportação.
+- (−) A imagem oficial do MinIO deixou de ser publicada no Docker Hub; o adaptador S3 é testado com o Adobe S3Mock (`ArmazenamentoS3IT`).
 
 ---
 

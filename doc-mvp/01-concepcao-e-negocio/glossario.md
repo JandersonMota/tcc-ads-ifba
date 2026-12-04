@@ -1,6 +1,6 @@
 # Glossário (Linguagem Ubíqua)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
 
 Termos do domínio e seu nome no código. Pacotes, módulos e termos do domínio usam **português** (pacotes em minúsculas e sem acentos, conforme o README); eventos de domínio também usam português (ex.: `AtividadeDelegadaEvent`).
 
@@ -23,11 +23,13 @@ Termos do domínio e seu nome no código. Pacotes, módulos e termos do domínio
 | Atividade | Tarefa de trabalho do escritório, com status, prioridade e responsável | `atividade` |
 | Delegação | Atribuição de uma atividade a um usuário ou equipe | `delegacao` |
 | Honorário | Valor cobrado pelos serviços advocatícios (fixo, parcelado, por etapa) | `honorario` |
+| Contrato | Acordo de prestação de serviços com um cliente (processo opcional), com valor, vigência e status (vigente, encerrado, cancelado); os honorários ligados somam até o valor dele | `contrato` |
 | Receita | Entrada financeira realizada | `receita` |
 | Despesa | Saída financeira realizada | `despesa` |
 | Conta a receber | Valor que o escritório tem direito a receber | `contaReceber` |
 | Conta a pagar | Obrigação financeira do escritório | `contaPagar` |
-| Parcela | Fração de uma conta com valor e vencimento próprios | `parcela` |
+| Parcelamento | Divisão de um valor total em 2 a 120 contas mensais, a receber ou a pagar | `parcelamento` |
+| Parcela | Cada conta de um parcelamento, numerada (n/N), com valor, vencimento, status e pagamentos próprios | `parcela` (número na conta, com `parcelamentoId`) |
 | Pagamento | Liquidação (total ou parcial) de uma conta ou parcela | `pagamento` |
 | Categoria | Classificação de receitas e despesas | `categoria` |
 | Centro de custo | Área onde receitas/despesas se concentram (ex.: Trabalhista) | `centroCusto` |

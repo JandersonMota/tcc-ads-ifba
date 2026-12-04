@@ -1,6 +1,6 @@
 # Regras de Negócio
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
 
 `Proposta` = regra sugerida neste documento, a confirmar.
 
@@ -13,10 +13,10 @@
 | RN03 | Cada escritório possui um único **Proprietário**, criado no cadastro do escritório. | RF01 |
 | RN04 | O Proprietário possui todas as permissões funcionais e as operações exclusivas: gerenciar grupos e permissões, remover usuários, solicitar backup, exportar dados, alterar configurações críticas, transferir propriedade e excluir o escritório. | RF05–RF07, RF38, RF39 |
 | RN05 | Conceder 100% das permissões funcionais a um usuário **não** o torna proprietário. | RF06 |
-| RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. | RF06, RF07 |
+| RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. *(Implementada na HU30: só o proprietário define as exceções; valem no próximo login; redundantes com o grupo são guardadas; o grupo Proprietário ignora as exceções e o proprietário não as recebe, RN04.)* | RF06, RF07 |
 | RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04) e é reservado ao dono do escritório: o proprietário não sai dele e nenhum outro usuário entra nele (HU10). *(Confirmada na HU09; reserva do grupo na HU10)* | RF05 |
 | RN08 | Usuário desativado não consegue autenticar; seus registros permanecem. *(Proposta)* | RF04 |
-| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes** e **50 processos** (clientes ativos e desativados, processos em qualquer status: só a exclusão libera vaga). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39 |
+| RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes**, **50 processos** (clientes ativos e desativados, processos em qualquer status: só a exclusão libera vaga) e **1 GB de documentos** (HU33: a soma dos arquivos anexados; excluir documentos libera espaço). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39, RF36 |
 
 ## Jurídico
 
@@ -33,17 +33,17 @@
 | ID | Regra | Requisitos |
 |---|---|---|
 | RN15 | Fluxo de status da atividade: A FAZER → EM ANDAMENTO → CONCLUÍDA; atividade concluída pode ser reaberta e passa para REFAZER, de onde é retomada para EM ANDAMENTO. BLOQUEADA e CANCELADA podem ocorrer a partir de qualquer status não final (A FAZER, EM ANDAMENTO, REFAZER). Ao bloquear, o sistema guarda o status anterior; ao desbloquear, a atividade volta exatamente a esse status. BLOQUEADA também pode ser cancelada. CANCELADA é final. *(Implementada na HU20: uma rota por ação; ação fora do fluxo → `422` `/problemas/transicao-de-status-invalida`; repetir a ação do status atual não muda nada; concluída e cancelada não são editadas nem delegadas.)* | RF20 |
-| RN16 | Delegar exige a permissão `ATIVIDADE_DELEGAR`; o responsável deve ser usuário ativo do mesmo escritório. *(Implementada na HU19: nos grupos padrão, a permissão é do Proprietário, do Gerente e do Advogado; responsável inválido → `422` `/problemas/responsavel-nao-delegavel`.)* | RF19 |
-| RN17 | Atividade delegada gera notificação ao responsável (quando RF37 for implementado). | RF19, RF37 |
+| RN16 | Delegar exige a permissão `ATIVIDADE_DELEGAR`; o responsável deve ser usuário ativo do mesmo escritório. *(Implementada na HU19: nos grupos padrão, a permissão é do Proprietário, do Gerente e do Advogado; responsável inválido → `422` `/problemas/responsavel-nao-delegavel`. Na HU28, delegar a uma equipe do escritório com membro ativo também exige `ATIVIDADE_DELEGAR`; a atividade fica na fila, e um membro a assume sem a permissão.)* | RF19, RF21 |
+| RN17 | Atividade delegada gera notificação ao responsável (HU34); delegada só à equipe, a todos os membros ativos. Quem delegou não é notificado. | RF19, RF37 |
 
 ## Financeiro
 
 | ID | Regra | Requisitos |
 |---|---|---|
-| RN18 | Status de conta/parcela: ABERTA, PAGA, ATRASADA, CANCELADA. Fica ATRASADA quando o vencimento passou e não está paga. | RF28, RF29 |
-| RN19 | Registrar pagamento de conta a receber gera uma **receita**; de conta a pagar gera uma **despesa**. *(Proposta)* | RF26, RF27, RF30 |
-| RN20 | A soma dos pagamentos não pode ultrapassar o valor da conta; ao atingir o valor, a conta passa a PAGA. *(Proposta)* | RF30 |
-| RN21 | Conta PAGA ou CANCELADA não pode ser editada nem receber pagamento. *(Proposta)* | RF28–RF30 |
+| RN18 | Status de conta/parcela: ABERTA, PAGA, ATRASADA, CANCELADA. Fica ATRASADA quando o vencimento passou e não está paga. *(Implementada na HU23: ATRASADA é calculada na leitura, pelo dia de hoje no fuso do escritório; o banco guarda ABERTA, PAGA e CANCELADA)* | RF28, RF29 |
+| RN19 | Registrar pagamento de conta a receber gera uma **receita**; de conta a pagar gera uma **despesa**. *(Implementada na HU24; o estorno do pagamento tira o lançamento junto)* | RF26, RF27, RF30 |
+| RN20 | A soma dos pagamentos não pode ultrapassar o valor da conta; ao atingir o valor, a conta passa a PAGA. *(Implementada na HU24)* | RF30 |
+| RN21 | Conta PAGA ou CANCELADA não pode ser editada nem receber pagamento. *(Implementada nas HU23 e HU24)* | RF28–RF30 |
 | RN22 | Valores monetários em reais, com duas casas decimais, nunca em ponto flutuante. *(Proposta)* | RF25–RF30 |
 
 ## Dados e auditoria
@@ -53,4 +53,4 @@
 | RN23 | Registros de auditoria são somente inserção: não podem ser alterados nem excluídos. *(Implementada na HU12: sem rota na API, `REVOKE` e gatilhos no banco)* | RF10 |
 | RN24 | A auditoria registra usuário, data/hora, ação, entidade, identificador e valores anterior/posterior. *(Implementada na HU12; o cadastro público do escritório não tem usuário, e o registro do proprietário, na mesma operação, identifica quem fez)* | RF10 |
 | RN25 | Backup é **manual**, solicitado somente pelo proprietário, e contém todos os dados do escritório; não há backup automático no computador do proprietário. | RF38 |
-| RN26 | Exportação é independente do backup e pode ser parcial (clientes, processos, atividades, financeiro, documentos, usuários) ou total, em pacote ZIP. | RF39 |
+| RN26 | Exportação é independente do backup e pode ser parcial (clientes, processos, atividades, financeiro, documentos, usuários) ou total, em pacote ZIP. Na HU35, a exportação também é só do proprietário (RN04), em CSV ou JSON, e o arquivo fica disponível por 7 dias, como o do backup; um pedido por vez no escritório. | RF39 |

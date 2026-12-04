@@ -26,7 +26,7 @@ Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividade
    │ Sistema de Gestão     │──────► │ Serviço de e-mail │ (desejável no MVP)
    │ Jurídica SaaS         │        └───────────────────┘
    │                       │        ┌───────────────────┐
-   │                       │──────► │ Storage de arquivos│ (desejável no MVP)
+   │                       │──────► │ Storage de arquivos│ (HU33: disco ou S3, ADR-017)
    │                       │        └───────────────────┘
    │                       │        ┌───────────────────┐
    │                       │──────► │ APIs dos tribunais │ (fora do MVP)
@@ -61,10 +61,11 @@ SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► Po
 | `processo` | Processos, partes, movimentações, prazos, audiências | DDD completo | `cliente` (API pública) |
 | `atividade` | Atividades, delegação, equipes, comentários | DDD completo | `cliente`, `processo` (API pública) |
 | `financeiro` | Honorários, receitas, despesas, contas, pagamentos | DDD completo | `cliente`, `processo` (API pública) |
-| `documento` | Documentos | Simplificada | — |
-| `notificacao` | Central de notificações | Simplificada | Eventos |
+| `documento` | Documentos anexados a cliente, processo, atividade e contrato (HU33); conteúdo em disco ou S3 | Simplificada | `cliente`, `processo`, `atividade`, `financeiro`, `escritorio` (API pública) |
+| `notificacao` | Central de notificações no sistema (HU34): atividade delegada ou na fila da equipe, comentada, prazo e audiência atribuídos e audiência redesignada | Simplificada | Eventos de `atividade` e `processo`; `atividade`, `processo` e `identidade` (API pública) |
 | `auditoria` | `registro_auditoria` | Simplificada | Eventos |
-| `portabilidade` | Backup e exportação do escritório | Simplificada | API pública dos demais |
+| `portabilidade` | Backup e exportação do escritório (HU35): pacote ZIP gerado em segundo plano, guardado 7 dias no armazenamento de arquivos | Simplificada | `FonteDeExportacao` (contrato no `compartilhado`) implementada por cada módulo, sem depender deles; armazenamento de arquivos do `compartilhado` |
+| `painel` | Dashboard com indicadores (HU26), só leitura e sem tabelas | Simplificada, sem domínio | `cliente`, `processo`, `atividade`, `financeiro` (API pública) |
 
 Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.juridora` (um subpacote por módulo).
 
@@ -92,6 +93,7 @@ Requisição HTTPS
 | Segurança | Spring Security + JWT; permissões no formato `RECURSO_ACAO` | [Política de Segurança](../10-seguranca-e-conformidade/politica-de-seguranca.md) |
 | Auditoria | Listener de eventos → `registro_auditoria` | [ADR-007](adrs.md#adr-007) |
 | Backup/Exportação | Módulo `portabilidade` | [ADR-006](adrs.md#adr-006) |
+| Armazenamento de arquivos | Porta `ArmazenamentoDeArquivos` com adaptadores de disco e S3 (HU33) | [ADR-017](adrs.md#adr-017) |
 | Erros da API | Problem Details (RFC 9457) | [Especificação da API](especificacao-da-api.md) |
 | Observabilidade | Logs estruturados com `tenant_id` e `user_id`; Spring Boot Actuator | [Runbook](../08-implantacao-e-operacao/runbook-de-operacao.md) |
 

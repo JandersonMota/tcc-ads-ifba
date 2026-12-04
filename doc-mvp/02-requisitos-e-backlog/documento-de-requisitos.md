@@ -1,6 +1,6 @@
 # Documento de Requisitos (Especificação do MVP)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
 > **Fontes:** [`README.md`](../../README.md) (seção Escopo)
 
 ## 1. Convenções
@@ -35,10 +35,10 @@
 | RF13 | Associar um ou mais clientes a um processo e listar os processos de um cliente | Obrigatória | README |
 | RF14 | Gerenciar partes do processo (polo ativo, passivo, terceiro) | Obrigatória | README |
 | RF15 | Registrar movimentações manualmente e exibi-las em linha do tempo | Obrigatória | README |
-| RF16 | Gerenciar prazos do processo (responsável, data inicial/final, prioridade, status) | **A classificar** | — |
-| RF17 | Gerenciar audiências (tipo, data, horário, local, responsável) | **A classificar** | — |
+| RF16 | Gerenciar prazos do processo (responsável, data inicial/final, prioridade, status) | Desejável | README (objetivos e dashboard) |
+| RF17 | Gerenciar audiências (tipo, data, horário, local, responsável) | Desejável | README (objetivos e dashboard) |
 
-> ⚠️ **Pendência:** prazos e audiências constam nos objetivos e no dashboard do README, mas não na tabela de escopo. Classificar como obrigatória ou desejável.
+> Prazos e audiências constam nos objetivos e no dashboard do README, mas não na tabela de escopo: classificados como desejáveis pelo autor em 01/12/2026 e implementados na HU27. O dashboard mostra os prazos processuais e as audiências no bloco `agenda`, e os prazos das atividades continuam no bloco delas.
 
 ### 2.3 Gestão operacional
 
@@ -56,26 +56,26 @@
 
 | ID | Requisito | Prioridade | Origem |
 |---|---|---|---|
-| RF25 | Registrar honorários (fixo, parcelado, por etapa) vinculados a cliente e/ou processo | Obrigatória | README |
+| RF25 | Registrar honorários (fixo, parcelado, por etapa) vinculados a cliente e processo (o processo tem o cliente; decisão do autor em 30/11/2026, HU22) | Obrigatória | README |
 | RF26 | Registrar receitas | Obrigatória | README |
 | RF27 | Registrar despesas | Obrigatória | README |
 | RF28 | Gerenciar contas a receber (valor, vencimento, status) | Obrigatória | README |
 | RF29 | Gerenciar contas a pagar (fornecedor, valor, vencimento, status) | Obrigatória | README |
 | RF30 | Registrar pagamentos (baixa) de contas: data, valor, forma de pagamento | Obrigatória | README |
-| RF31 | Gerenciar contratos com clientes | Desejável | README |
-| RF32 | Gerenciar categorias de receitas e despesas | Desejável | README |
-| RF33 | Gerenciar centros de custo | Desejável | README |
-| RF34 | Emitir relatórios financeiros básicos (fluxo de caixa, receitas e despesas por período) | Desejável | README |
-| RF35 | Dividir contas em parcelas | Desejável | Proposta |
+| RF31 | Gerenciar contratos com clientes (implementado na HU31: vigência, status e honorários ligados, que somam até o valor do contrato) | Desejável | README |
+| RF32 | Gerenciar categorias de receitas e despesas (implementado na HU31: categoria de receita ou de despesa, opcional nas contas e nas receitas e despesas) | Desejável | README |
+| RF33 | Gerenciar centros de custo (implementado na HU31, opcional nas contas e nas receitas e despesas) | Desejável | README |
+| RF34 | Emitir relatórios financeiros básicos (fluxo de caixa, receitas e despesas por período) (implementado na HU32: fluxo de caixa realizado e previsto por dia ou mês, receitas e despesas por categoria e por centro de custo, em JSON ou CSV) | Desejável | README |
+| RF35 | Dividir contas em parcelas (implementado na HU31: contas a receber e a pagar, de 2 a 120 parcelas mensais) | Desejável | Proposta |
 
 ### 2.5 Outros
 
 | ID | Requisito | Prioridade | Origem |
 |---|---|---|---|
-| RF36 | Anexar documentos (upload/download) a cliente, processo ou atividade | Desejável | README |
-| RF37 | Central de notificações no sistema (ex.: atividade delegada) | Desejável | README |
-| RF38 | Gerar backup completo dos dados do escritório (somente proprietário) | Desejável | README |
-| RF39 | Exportar dados do escritório (parcial ou total) | Desejável | README |
+| RF36 | Anexar documentos (upload/download) a cliente, processo ou atividade (implementado na HU33: também a contrato, até 25 MB, tipos conferidos pelo conteúdo, em disco ou S3) | Desejável | README |
+| RF37 | Central de notificações no sistema (ex.: atividade delegada) (implementado na HU34: atividade delegada ou na fila da equipe, comentada, prazo e audiência atribuídos e audiência redesignada; lidas há mais de 90 dias apagadas) | Desejável | README |
+| RF38 | Gerar backup completo dos dados do escritório (somente proprietário) (implementado na HU35: ZIP com os dados em JSON, os arquivos dos documentos e um manifesto com SHA-256, gerado em segundo plano e disponível por 7 dias) | Desejável | README |
+| RF39 | Exportar dados do escritório (parcial ou total) (implementado na HU35: conjuntos escolhidos em CSV ou JSON, num ZIP; só o proprietário) | Desejável | README |
 
 ## 3. Requisitos não funcionais
 

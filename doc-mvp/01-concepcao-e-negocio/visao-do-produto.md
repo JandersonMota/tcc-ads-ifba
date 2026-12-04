@@ -41,7 +41,7 @@ REQUISIÇÃO → AUTENTICAÇÃO → IDENTIFICAÇÃO DO TENANT → AUTORIZAÇÃO 
 | Área | Obrigatório | Desejável |
 |---|---|---|
 | 🔐 Segurança | Cadastro/login, usuários, escritórios, grupos, permissões, controle de acesso, isolamento, auditoria básica | Permissões individuais |
-| ⚖️ Jurídico | Clientes, processos, partes, movimentações | Prazos e audiências *(a classificar)* |
+| ⚖️ Jurídico | Clientes, processos, partes, movimentações | Prazos e audiências |
 | 📋 Operacional | Atividades, delegação a usuários, status | Equipes, comentários, histórico |
 | 💰 Financeiro | Honorários, receitas, despesas, contas a receber/pagar, pagamentos | Contratos, categorias, centros de custo, relatórios |
 | 📊 Dashboard | Indicadores básicos | — |

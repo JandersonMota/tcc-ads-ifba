@@ -1,11 +1,11 @@
 # Diagramas UML
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 27/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 03/12/2026
 > **Fontes:** [README do repositório](../../README.md) · [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md) · [Regras de Negócio](../02-requisitos-e-backlog/regras-de-negocio.md) · [Documento de Arquitetura](documento-de-arquitetura.md) · [Modelo de Dados](modelo-de-dados.md) · [Especificação da API](especificacao-da-api.md) · [Matriz de Permissões](../10-seguranca-e-conformidade/matriz-de-permissoes.md) · [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md)
 
 Os diagramas usam **Mermaid** (renderizado pelo GitHub e pelo IntelliJ). Nomes de classes, eventos e permissões seguem o [Glossário](../01-concepcao-e-negocio/glossario.md) e os [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md).
 
-Legenda usada nos diagramas: **(des.)** = funcionalidade desejável; **(a classificar)** = prazos e audiências, ainda sem prioridade definida; **(proposta)** = nome ou elemento sugerido neste documento, a confirmar.
+Legenda usada nos diagramas: **(des.)** = funcionalidade desejável (prazos e audiências classificados como desejáveis em 01/12/2026, HU27); **(proposta)** = nome ou elemento sugerido neste documento, a confirmar.
 
 ## Índice
 
@@ -56,8 +56,8 @@ flowchart LR
             UC13(["RF13 Vincular clientes ao processo"])
             UC14(["RF14 Gerenciar partes"])
             UC15(["RF15 Registrar movimentação"])
-            UC16(["RF16 Gerenciar prazos (a classificar)"])
-            UC17(["RF17 Gerenciar audiências (a classificar)"])
+            UC16(["RF16 Gerenciar prazos (des.)"])
+            UC17(["RF17 Gerenciar audiências (des.)"])
         end
         subgraph ope["Gestão operacional"]
             UC18(["RF18 Gerenciar atividades"])
@@ -144,6 +144,7 @@ flowchart TB
         notificacao["«módulo» notificacao (des.)"]
         auditoria["«módulo» auditoria"]
         portabilidade["«módulo» portabilidade (des.)"]
+        painel["«módulo» painel<br/>dashboard, só leitura"]
     end
 
     identidade --> escritorio
@@ -154,11 +155,16 @@ flowchart TB
     atividade -->|"ProcessoApi"| processo
     financeiro -->|"ClienteApi"| cliente
     financeiro -->|"ProcessoApi"| processo
-    portabilidade -->|"API pública dos demais"| cliente
-    portabilidade --> processo
-    portabilidade --> atividade
-    portabilidade --> financeiro
-    portabilidade --> documento
+    cliente -.->|"FonteDeExportacao (compartilhado)"| portabilidade
+    processo -.-> portabilidade
+    atividade -.-> portabilidade
+    financeiro -.-> portabilidade
+    documento -.-> portabilidade
+    portabilidade -.->|"PortabilidadeSolicitadaEvent"| auditoria
+    painel -->|"ClienteApi"| cliente
+    painel -->|"ProcessoApi"| processo
+    painel -->|"AtividadeApi"| atividade
+    painel -->|"FinanceiroApi"| financeiro
 
     atividade -.->|"AtividadeDelegadaEvent"| notificacao
     atividade -.->|"eventos de domínio"| auditoria
@@ -438,6 +444,11 @@ classDiagram
         <<interface · porta do cliente, implementada pelo processo (RN13)>>
         +possuiProcessos(UUID clienteId) boolean
     }
+    class VinculosFinanceirosDoCliente {
+        <<interface · porta do cliente, implementada pelo financeiro (HU22, HU23)>>
+        +possuiHonorarios(UUID clienteId) boolean
+        +possuiContasAReceber(UUID clienteId) boolean
+    }
 
     class Processo {
         <<agregado · processo>>
@@ -494,25 +505,45 @@ classDiagram
         MANUAL
     }
     class Prazo {
-        <<entidade · a classificar>>
+        <<entidade · des. (HU27)>>
+        +String descricao
         +UUID responsavelId
         +LocalDate dataInicio
         +LocalDate dataFim
-        +Prioridade prioridade
+        +PrioridadePrazo prioridade
         +StatusPrazo status
+        +vencido(LocalDate hoje) boolean
+    }
+    class StatusPrazo {
+        <<enumeration>>
+        PENDENTE
+        CUMPRIDO
+        CANCELADO
     }
     class Audiencia {
-        <<entidade · a classificar>>
-        +String tipo
-        +OffsetDateTime dataHora
+        <<entidade · des. (HU27)>>
+        +TipoAudiencia tipo
+        +Instant dataHora
         +String local
         +UUID responsavelId
         +String observacoes
+        +StatusAudiencia status
+    }
+    class StatusAudiencia {
+        <<enumeration>>
+        AGENDADA
+        REALIZADA
+        CANCELADA
     }
     class ProcessoApi {
         <<interface · API pública processo>>
         +travarParaVinculo(UUID processoId) Optional~ProcessoResumo~
-        +contarAtivos() long
+        +contarPorStatus() ContagemDeProcessos
+        +agenda(LocalDate hoje, LocalDate ate, int limite) AgendaJuridica
+    }
+    class VinculosFinanceirosDoProcesso {
+        <<interface · porta do processo, implementada pelo financeiro (HU22)>>
+        +possuiHonorarios(UUID processoId) boolean
     }
 
     Cliente --> TipoPessoa
@@ -527,6 +558,8 @@ classDiagram
     Processo "1" *-- "0..*" Prazo : prazos
     Processo "1" *-- "0..*" Audiencia : audiencias
     Parte --> Polo
+    Prazo --> StatusPrazo
+    Audiencia --> StatusAudiencia
     Movimentacao --> OrigemMovimentacao
     Processo "0..*" ..> "1..*" Cliente : clienteIds (por ID, via ClienteApi)
     ProcessoApi ..> Processo
@@ -617,13 +650,40 @@ classDiagram
     direction TB
 
     class Honorario {
-        <<agregado · financeiro>>
+        <<agregado · financeiro (HU22)>>
         +UUID clienteId
         +UUID processoId
         +TipoHonorario tipo
         +Dinheiro valor
         +String descricao
+        +UUID contratoId
+        +alterar(UUID clienteId, UUID processoId, TipoHonorario tipo, Dinheiro valor, String descricao) boolean
     }
+    class Contrato {
+        <<agregado · HU31>>
+        +UUID clienteId
+        +UUID processoId
+        +String objeto
+        +Dinheiro valor
+        +LocalDate inicio
+        +LocalDate fim
+        +StatusContrato status
+        +alterar(UUID clienteId, UUID processoId, String objeto, Dinheiro valor, LocalDate inicio, LocalDate fim) boolean
+        +encerrar() boolean
+        +cancelar() boolean
+        +reabrir() boolean
+        +vencido(LocalDate hoje) boolean
+    }
+    class StatusContrato {
+        <<enumeration>>
+        VIGENTE
+        ENCERRADO
+        CANCELADO
+    }
+    Contrato --> StatusContrato
+    Honorario ..> Contrato : contratoId
+    note for Contrato "honorários do mesmo cliente (e processo), só em contrato vigente
+somam até o valor; vencido = vigente com o fim passado (HU31)"
     class TipoHonorario {
         <<enumeration>>
         FIXO
@@ -637,15 +697,41 @@ classDiagram
         +LocalDate vencimento
         +StatusConta status
         +List~Pagamento~ pagamentos
-        +registrarPagamento(LocalDate data, Dinheiro valor, FormaPagamento forma) Pagamento
+        +registrarPagamento(LocalDate data, Dinheiro valor, FormaPagamento forma, LocalDate hoje) Pagamento
+        +estornarPagamento(UUID pagamentoId) Pagamento
+        +valorPago() Dinheiro
         +saldo() Dinheiro
-        +cancelar() void
-        +estaAtrasada(LocalDate hoje) boolean
+        +cancelar() boolean
+        +situacao(LocalDate hoje) StatusConta
+        +UUID parcelamentoId
+        +Integer parcela
+        +tornarParcela(UUID parcelamentoId, int numero)
+        +exigirForaDeParcelamento()
     }
     class ContaReceber {
         +UUID clienteId
         +UUID honorarioId
+        +exigirVinculosDaParcela(UUID clienteId, UUID honorarioId)
     }
+    class Parcelamento {
+        <<agregado · HU31>>
+        +TipoParcelamento tipo
+        +String descricao
+        +Dinheiro valorTotal
+        +int quantidade
+        +LocalDate primeiroVencimento
+        +parcelas() List~Parcela~
+    }
+    class Parcela {
+        <<record>>
+        +int numero
+        +String descricao
+        +Dinheiro valor
+        +LocalDate vencimento
+    }
+    Parcelamento ..> Parcela : calcula
+    Conta ..> Parcelamento : parcelamentoId
+    note for Parcelamento "2 a 120 parcelas mensais; centavos na primeira\nparcela editada e cancelada sozinha, mantém cliente e honorário\nsó o parcelamento inteiro é excluído, sem pagamentos (HU31)"
     class ContaPagar {
         +String fornecedor
     }
@@ -657,17 +743,10 @@ classDiagram
         CANCELADA
     }
     class Pagamento {
-        <<entidade>>
-        +TipoPagamento tipo
-        +UUID contaId
+        <<entidade do agregado Conta>>
         +LocalDate data
         +Dinheiro valor
         +FormaPagamento forma
-    }
-    class TipoPagamento {
-        <<enumeration>>
-        RECEBIMENTO
-        PAGAMENTO
     }
     class FormaPagamento {
         <<enumeration>>
@@ -677,34 +756,65 @@ classDiagram
         DINHEIRO
         TRANSFERENCIA
     }
-    class Receita {
-        <<entidade>>
+    class Lancamento {
+        <<abstract · agregado (HU24, HU25)>>
         +String descricao
         +Dinheiro valor
         +LocalDate data
         +UUID pagamentoId
+        +alterar(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje) boolean
+        +avulso() boolean
+    }
+    class Receita {
+        +doRecebimento(ContaReceber conta, Pagamento pagamento)$ Receita
+        +avulsa(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje)$ Receita
     }
     class Despesa {
-        <<entidade>>
-        +String descricao
-        +Dinheiro valor
-        +LocalDate data
-        +UUID pagamentoId
+        +doPagamento(ContaPagar conta, Pagamento pagamento)$ Despesa
+        +avulsa(String descricao, Dinheiro valor, LocalDate data, LocalDate hoje)$ Despesa
     }
+    Lancamento <|-- Receita
+    Lancamento <|-- Despesa
+    note for Lancamento "avulso: pagamentoId nulo, editável e excluível (HU25)\ngerado por pagamento: só sai pelo estorno\ndata nunca futura"
+    class Categoria {
+        <<agregado · HU31>>
+        +String nome
+        +TipoCategoria tipo
+        +renomear(String nome) boolean
+    }
+    class TipoCategoria {
+        <<enumeration>>
+        RECEITA
+        DESPESA
+    }
+    class CentroCusto {
+        <<agregado · HU31>>
+        +String nome
+        +renomear(String nome) boolean
+    }
+    class Classificacao {
+        <<value object · HU31>>
+        +UUID categoriaId
+        +UUID centroCustoId
+    }
+    Categoria --> TipoCategoria
+    Conta --> Classificacao : classificar()
+    Lancamento --> Classificacao : classificar()
+    Classificacao ..> Categoria : categoriaId
+    Classificacao ..> CentroCusto : centroCustoId
+    note for Classificacao "opcional; conta a receber e receita: categoria de receita\nconta a pagar e despesa: de despesa\ngerado por pagamento herda a da conta\nem uso não é excluída (HU31)"
     class PagamentoRegistradoEvent {
         <<record · evento de domínio>>
         +UUID tenantId
-        +UUID pagamentoId
         +UUID contaId
-        +TipoPagamento tipo
-        +Dinheiro valor
+        +TipoConta tipo
+        +DadosPagamento dados
     }
 
     Conta <|-- ContaReceber
     Conta <|-- ContaPagar
     Conta --> StatusConta
     Conta "1" *-- "0..*" Pagamento : pagamentos
-    Pagamento --> TipoPagamento
     Pagamento --> FormaPagamento
     Honorario --> TipoHonorario
     Honorario "1" <.. "0..*" ContaReceber : honorarioId
@@ -712,11 +822,12 @@ classDiagram
     Despesa "0..1" ..> "0..1" Pagamento : pagamentoId (opcional)
     Conta ..> PagamentoRegistradoEvent : publica
 
-    note for Conta "soma dos pagamentos ≤ valor, ao atingir → PAGA (RN20)\nPAGA/CANCELADA não editável (RN21)"
-    note for Pagamento "conta a receber → Receita\nconta a pagar → Despesa (RN19)"
+    note for Conta "soma dos pagamentos ≤ valor, ao atingir → PAGA (RN20)\nPAGA/CANCELADA não editável (RN21)\nATRASADA calculada: ABERTA com vencimento antes de hoje (RN18)"
+    note for ContaReceber "honorário opcional, do mesmo cliente;\ncontas não canceladas do honorário ≤ valor dele (HU23)"
+    note for Pagamento "conta a receber → Receita\nconta a pagar → Despesa (RN19)\nestorno tira o pagamento e o lançamento (HU24)"
 ```
 
-> No banco, `ContaReceber` e `ContaPagar` são tabelas distintas (`conta_receber`, `conta_pagar`); a superclasse `Conta` é apenas do modelo de domínio (estratégia JPA `@MappedSuperclass`, proposta).
+> No banco, `ContaReceber` e `ContaPagar` são tabelas distintas (`conta_receber`, `conta_pagar`); a superclasse `Conta` é apenas do modelo de domínio (`@MappedSuperclass`, implementada na HU23). Os pagamentos (HU24) ficam numa tabela só, `pagamento`, com `conta_receber_id` ou `conta_pagar_id`; o tipo (recebimento ou pagamento) vem da coluna preenchida, por isso não há `TipoPagamento`. Conta com pagamento não é cancelada nem excluída, e o valor não fica abaixo do que foi pago.
 
 ### 4.6 Auditoria, notificação, documento e portabilidade
 
@@ -740,23 +851,32 @@ classDiagram
         +aoOcorrerEvento(EventoDominio evento) void
     }
     class Notificacao {
-        <<entidade · des. · proposta>>
-        +UUID usuarioId
+        <<entidade · des. · HU34>>
+        +UUID destinatarioId
+        +TipoNotificacao tipo
         +String mensagem
-        +boolean lida
-        +Instant criadaEm
-        +marcarComoLida() void
+        +EntidadeNotificada entidade
+        +UUID entidadeId
+        +UUID itemId
+        +Instant ocorridaEm
+        +Instant lidaEm
+        +marcarComoLida(Instant agora) boolean
     }
-    class NotificacaoListener {
-        <<@ApplicationModuleListener>>
+    class NotificacoesListener {
+        <<@TransactionalEventListener · @Async>>
         +aoDelegarAtividade(AtividadeDelegadaEvent evento) void
+        +aoComentarAtividade(AtividadeComentadaEvent evento) void
+        +aoRegistrarPrazo(ProcessoPrazoRegistradoEvent evento) void
+        +aoAgendarAudiencia(ProcessoAudienciaAgendadaEvent evento) void
     }
     class Documento {
-        <<entidade · des. · proposta>>
+        <<entidade · des. · HU33>>
         +String nomeArquivo
         +String tipoConteudo
         +long tamanho
-        +String chaveStorage
+        +String sha256
+        +String chaveArmazenamento
+        +String descricao
         +TipoVinculo vinculo
         +UUID vinculoId
     }
@@ -765,14 +885,35 @@ classDiagram
         CLIENTE
         PROCESSO
         ATIVIDADE
+        CONTRATO
     }
-    class SolicitacaoPortabilidade {
-        <<entidade · des. · proposta>>
-        +UUID jobId
+    class SolicitacaoDePortabilidade {
+        <<entidade · des. · HU35>>
         +TipoSolicitacao tipo
-        +Set~String~ conjuntos
-        +StatusJob status
-        +String arquivoZip
+        +FormatoDosDados formato
+        +List~ConjuntoDeDados~ conjuntos
+        +StatusSolicitacao status
+        +String chaveArmazenamento
+        +Long tamanho
+        +String sha256
+        +Instant expiraEm
+        +iniciar(agora) boolean
+        +concluir(chave, tamanho, sha256, agora)
+        +falhar(agora)
+        +disponivel(agora) boolean
+    }
+    class StatusSolicitacao {
+        <<enumeration>>
+        PENDENTE
+        EM_ANDAMENTO
+        CONCLUIDA
+        FALHOU
+        EXPIRADA
+    }
+    class FonteDeExportacao {
+        <<interface · compartilhado>>
+        +conjunto() ConjuntoDeDados
+        +exportar(SaidaDaExportacao)
     }
     class TipoSolicitacao {
         <<enumeration>>
@@ -781,9 +922,12 @@ classDiagram
     }
 
     AuditoriaListener ..> RegistroAuditoria : cria
-    NotificacaoListener ..> Notificacao : cria
+    NotificacoesListener ..> Notificacao : cria
     Documento --> TipoVinculo
-    SolicitacaoPortabilidade --> TipoSolicitacao
+    SolicitacaoDePortabilidade --> TipoSolicitacao
+    SolicitacaoDePortabilidade --> StatusSolicitacao
+    GerarPacoteServico ..> FonteDeExportacao : lê todas
+    GerarPacoteServico ..> SolicitacaoDePortabilidade : conclui
 ```
 
 ---
@@ -938,7 +1082,7 @@ sequenceDiagram
     participant R as AtividadeRepository
     participant A as Atividade
     participant EV as Event Publication Registry
-    participant N as NotificacaoListener
+    participant N as NotificacoesListener
     participant AU as AuditoriaListener
 
     G->>C: POST /api/atividades/{id}/delegar
@@ -960,8 +1104,8 @@ sequenceDiagram
         UC-->>C: ok
         C-->>G: 204 No Content
         Note over EV: após o commit da transação
-        EV-)N: AtividadeDelegadaEvent (des.)
-        N->>N: cria Notificacao para o responsável
+        EV-)N: AtividadeDelegadaEvent (HU34)
+        N->>N: cria Notificacao para o responsável (não para quem delegou)
         EV-)AU: AtividadeDelegadaEvent
         AU->>AU: grava RegistroAuditoria
     end
@@ -973,20 +1117,20 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor P as Proprietário
-    participant C as ContaReceberController
-    participant UC as RegistrarPagamentoService
-    participant R as ContaReceberRepository
+    participant C as PagamentoController
+    participant UC as RegistrarPagamentoCasoDeUso
+    participant R as ContaReceberRepositorio
     participant CR as ContaReceber
-    participant RR as ReceitaRepository
+    participant RR as LancamentoRepositorio
     participant EV as Event Publication Registry
     participant AU as AuditoriaListener
 
     P->>C: POST /api/financeiro/contas-receber/{id}/pagamentos<br/>data, valor, forma
     Note over C: @PreAuthorize FINANCEIRO_PAGAMENTO_REGISTRAR
-    C->>UC: executar(RegistrarPagamentoCommand)
-    UC->>R: buscarPorId(contaId)
+    C->>UC: registrarNaContaReceber(id, RegistrarPagamentoComando)
+    UC->>R: buscarParaAlterar(contaId) (FOR UPDATE)
     R-->>UC: ContaReceber
-    UC->>CR: registrarPagamento(data, valor, forma)
+    UC->>CR: registrarPagamento(data, valor, forma, hoje)
     alt conta PAGA ou CANCELADA
         CR-->>UC: ContaNaoPermitePagamentoException
         UC-->>C: erro
@@ -1001,8 +1145,8 @@ sequenceDiagram
             CR->>CR: status = PAGA
         end
         CR-->>UC: Pagamento
-        UC->>R: salvar(conta)
-        UC->>RR: salvar(Receita com pagamentoId)
+        UC->>R: gravar(conta)
+        UC->>RR: gravar(Receita com pagamentoId)
         UC->>EV: publishEvent(PagamentoRegistradoEvent)
         UC-->>C: Pagamento
         C-->>P: 201 Created + Location
@@ -1068,8 +1212,8 @@ flowchart LR
 
 ## Pendências relacionadas
 
-- Confirmar os nomes marcados como **(proposta)**: `IdentidadeApi`, entidades de `notificacao`, `documento` e `portabilidade`, e a superclasse `Conta`.
-- Definir os valores de `StatusPrazo`.
+- Confirmar os nomes marcados como **(proposta)**: `IdentidadeApi`, entidades de `notificacao` e `documento`, e a superclasse `Conta` (a `portabilidade` foi confirmada na HU35: `SolicitacaoDePortabilidade`).
+- Valores de `StatusPrazo` definidos (HU27): `PENDENTE`, `CUMPRIDO`, `CANCELADO`; "vencido" é calculado.
 - Retorno de `BLOQUEADA` definido: a atividade volta ao status anterior ao bloqueio, guardado em `statusAnterior` (RN15).
-- Classificar prazos e audiências (RF16, RF17) como obrigatórios ou desejáveis.
+- Prazos e audiências (RF16, RF17) classificados como desejáveis e implementados na HU27.
 - Atualizar os diagramas quando o código for implementado (a fonte da verdade passa a ser o código e a documentação gerada pelo Spring Modulith – `Documenter`).

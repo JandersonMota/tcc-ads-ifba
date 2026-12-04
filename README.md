@@ -354,6 +354,7 @@ Aplicar a mesma estrutura completa em todos os módulos geraria excesso de códi
 |---|---|
 | `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro` | DDD tático completo (agregados, invariantes, portas e adaptadores) |
 | `cliente`, categorias, `portabilidade` | Estrutura simplificada (mais próxima de CRUD) |
+| `painel` | Só leitura (dashboard, HU26): caso de uso e controller sobre as APIs públicas dos outros módulos, sem domínio nem tabelas |
 
 ## Frontend
 ```
