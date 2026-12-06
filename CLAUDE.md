@@ -12,7 +12,7 @@ Sistema de Gestão Jurídica SaaS multi-tenant para escritórios de advocacia (M
 - **Testes:** JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit
 - **Código do backend:** repositório `tcc-backend-ads-ifba`, pacote raiz `br.com.juridora`, classe principal `JuridoraApiApplication`
 - **Containers:** Docker
-- **Frontend:** a definir
+- **Frontend:** Angular 22 + Angular Material, SCSS (repositório `tcc-frontend-ads-ifba`)
 
 ## Regras de Arquitetura
 - Monólito modular + DDD + Hexagonal (Ports and Adapters).

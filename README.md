@@ -104,7 +104,7 @@ TCC
 | Observabilidade | Spring Boot Actuator | ✅ Definido |
 | Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.5.1 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
 | Containers | Docker | ✅ Definido |
-| Frontend | — | ⏳ Framework a definir |
+| Frontend | Angular 22 + Angular Material (SCSS) | ✅ Decidido em 04/12/2026 (repositório `tcc-frontend-ads-ifba`) |
 
 # 📌 MVP
 ## Fluxo de utilização de um escritório

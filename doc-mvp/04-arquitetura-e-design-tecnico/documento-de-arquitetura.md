@@ -37,7 +37,7 @@ Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividade
 
 | Contêiner | Tecnologia | Responsabilidade |
 |---|---|---|
-| Aplicação web (SPA) | Framework a definir | Interface do usuário; consome a REST API |
+| Aplicação web (SPA) | Angular 22 + Angular Material (SCSS), repositório `tcc-frontend-ads-ifba` | Interface do usuário; consome a REST API |
 | Aplicação backend | Java 25, Spring Boot 4.2.0, Spring Modulith 2.2.0 | REST API (documentada com SpringDoc OpenAPI), regras de negócio, segurança, eventos |
 | Banco de dados | PostgreSQL 18 | Dados de todos os tenants (schema compartilhado + RLS), registro de eventos, auditoria |
 
