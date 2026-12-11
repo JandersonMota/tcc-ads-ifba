@@ -55,6 +55,7 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 | POST | `/api/autenticacao/cadastro` | Cadastra escritório + proprietário | Pública |
 | POST | `/api/autenticacao/login` | Autentica e retorna JWT | Pública |
 | POST | `/api/autenticacao/sair` | Encerra sessão | Autenticado |
+| POST | `/api/autenticacao/renovar` | Troca o token válido por um novo (ADR-018) | Autenticado |
 | GET | `/api/perfil` | Dados e permissões efetivas do usuário | Autenticado |
 | GET | `/api/escritorio` | Dados, plano e limites do escritório do token (HU05) | Autenticado |
 | PUT | `/api/escritorio` | Alterar o nome do escritório do token (HU05) | Proprietário |
@@ -278,6 +279,16 @@ Autenticado, sem corpo. Encerra o token enviado no cabeçalho `Authorization` at
 | `204 No Content` | token válido: a partir daqui ele responde `401` em qualquer rota |
 | `401` – Problem Details, `type` `/problemas/nao-autenticado` | sem token, token inválido ou já encerrado |
 
+### `POST /api/autenticacao/renovar`
+
+Autenticado, sem corpo. Troca o token do cabeçalho `Authorization`, ainda válido, por um novo, sem pedir a senha ([ADR-018](adrs.md#adr-018)). O token usado é revogado (uso único) e o novo traz as permissões atuais. A sessão dura no máximo 12 horas desde o login (`juridora.seguranca.jwt.duracao-maxima-sessao`): perto do limite, o `expiraEm` vem menor que 900.
+
+| Resposta | Quando |
+|---|---|
+| `200 OK`, corpo `{ "token": "<JWT>", "tipo": "Bearer", "expiraEm": 900 }` | token válido: o antigo passa a responder `401` |
+| `401` – Problem Details, `type` `/problemas/nao-autenticado` | sem token, token inválido, encerrado ou já renovado, usuário desativado |
+| `401` – Problem Details, `type` `/problemas/sessao-expirada` | a sessão chegou à duração máxima: é preciso entrar de novo |
+
 ### Gestão de usuários (HU08)
 
 Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado`) em todas as operações. Ler exige `USUARIO_VISUALIZAR`; as demais operações exigem `USUARIO_GERENCIAR` (sem a permissão: `403`).
@@ -407,9 +418,9 @@ Processo de outro escritório responde `404` (`/problemas/processo-nao-encontrad
   "valorCausa": 15000.00, "dataDistribuicao": "2026-03-10" }
 ```
 
-Só `numeroCnj` é obrigatório; o resto pode ser completado depois. O número precisa ter o dígito verificador certo e um segmento e tribunal que existam (RN11). O tribunal não é enviado: sai do `J.TR` do número (`8.05` → `TJBA`, `5.05` → `TRT5`, `4.01` → `TRF1`). `valorCausa` não é negativo e tem até 2 casas; `dataDistribuicao` não fica no futuro nem antes do ano do número. A resposta traz `{ "id", "numeroCnj", "tribunal", "comarca", "vara", "classe", "assunto", "valorCausa", "dataDistribuicao", "status", "cadastradoEm" }`, com `status` `ATIVO`, `SUSPENSO` ou `DESATIVADO`.
+Só `numeroCnj` é obrigatório; o resto pode ser completado depois. O número precisa ter o dígito verificador certo e um segmento e tribunal que existam (RN11). O tribunal não é enviado: sai do `J.TR` do número (`8.05` → `TJBA`, `5.05` → `TRT5`, `4.01` → `TRF1`). `valorCausa` não é negativo e tem até 2 casas; `dataDistribuicao` não fica no futuro nem antes do ano do número. A resposta traz `{ "id", "numeroCnj", "tribunal", "comarca", "vara", "classe", "assunto", "valorCausa", "dataDistribuicao", "status", "cadastradoEm", "clientes" }`, com `status` `ATIVO`, `SUSPENSO` ou `DESATIVADO` e `clientes` com os clientes vinculados (HU15) resumidos, `[{ "id", "nome" }]` em ordem de nome, ativos e desativados (vazio se não houver).
 
-**`GET /api/processos?busca=&status=&page=0&size=20&sort=cadastradoEm,desc`**: página de processos, de todos os status por padrão, do cadastrado mais recente ao mais antigo. `status` filtra um status; `busca` procura o trecho no número (com ou sem pontuação), na classe ou no assunto (sem diferenciar maiúsculas). A ordenação aceita `numeroCnj`, `tribunal`, `status`, `dataDistribuicao` e `cadastradoEm`.
+**`GET /api/processos?busca=&status=&page=0&size=20&sort=cadastradoEm,desc`**: página de processos, de todos os status por padrão, do cadastrado mais recente ao mais antigo. `status` filtra um status; `busca` procura o trecho no número (com ou sem pontuação), na classe, no assunto ou no nome de um cliente vinculado (sem diferenciar maiúsculas; o módulo `cliente` resolve o nome em IDs, sem JOIN entre módulos). A ordenação aceita `numeroCnj`, `tribunal`, `status`, `dataDistribuicao` e `cadastradoEm`.
 
 **`GET /api/processos/{id}`**: `200` com o processo, em qualquer status.
 
