@@ -1,0 +1,84 @@
+# Política de Segurança e Modelo de Ameaças
+
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/11/2026
+
+## 1. Princípio
+
+> Todo dado operacional pertence a um Escritório (Tenant), e toda operação sobre esse dado precisa passar simultaneamente por autorização e isolamento de tenant.
+
+## 2. Controles
+
+### 2.1 Autenticação
+| Controle | MVP | Após o MVP |
+|---|---|---|
+| Login com e-mail e senha | ✓ | ✓ |
+| Hash de senha forte (BCrypt/Argon2) | ✓ | ✓ |
+| JWT assinado (RS256), com expiração de 15 minutos, contendo `tenant_id` ([ADR-014](../04-arquitetura-e-design-tecnico/adrs.md#adr-014)) | ✓ | ✓ |
+| Bloqueio temporário após tentativas falhas: 5 falhas do mesmo e-mail em 15 minutos bloqueiam por 15 minutos (`429`), contando também e-mails inexistentes | ✓ | ✓ |
+| Política de senha (mínimo 8 caracteres; recusar senhas comuns) | ✓ *(proposta)* | ✓ |
+| Logout / invalidação de sessão: o `jti` do token encerrado fica em `token_revogado` até expirar, e o token é recusado em qualquer rota ([ADR-016](../04-arquitetura-e-design-tecnico/adrs.md#adr-016)) | ✓ | ✓ |
+| Usuário desativado perde o acesso na hora: login negado e tokens já emitidos recusados na próxima requisição, inclusive se ele for reativado antes de os tokens expirarem (HU08) | ✓ | ✓ |
+| Limite de requisições no cadastro (contra descoberta de e-mails) | — | ✓ |
+| Resposta genérica no login: senha errada, e-mail inexistente e usuário desativado recebem o mesmo `401`, no mesmo tempo (BCrypt contra um hash fixo quando o e-mail não existe) | ✓ | ✓ |
+| Recuperação de senha por e-mail | — | ✓ |
+| MFA/2FA | — | ✓ |
+| SSO | — | ✓ |
+
+**Risco aceito – descoberta de e-mails no cadastro (HU05).** O `POST /api/autenticacao/cadastro` responde `409` quando o e-mail já existe na plataforma, o que permite descobrir se um e-mail está cadastrado. O critério de aceitação 2 da HU05 exige esse erro, então o risco é aceito no MVP. O login (HU06) não tem o mesmo problema, porque nega o acesso sem dizer qual dado está errado. Mitigação após o MVP: limite de requisições por IP no cadastro.
+
+### 2.2 Autorização
+- Permissões no formato `RECURSO_ACAO`, agregadas por grupo, com exceções individuais (ver [Matriz de Permissões](matriz-de-permissoes.md)).
+- Verificação **no backend** em toda operação (`@PreAuthorize`); a interface apenas esconde o que não é permitido.
+- Operações exclusivas do proprietário verificadas pelo atributo de proprietário, não por permissões funcionais.
+- Negar por padrão: endpoint sem regra explícita é bloqueado.
+- Todo endpoint declara a sua regra com `@PreAuthorize`, inclusive os públicos e os do próprio usuário; um teste de arquitetura reprova o build quando falta a regra ou ela cita permissão fora do catálogo (HU11).
+- Actuator restrito: só `/actuator/health` é público; os demais são negados a todos os usuários da API (HU11).
+
+### 2.3 Isolamento entre escritórios
+- `tenant_id` sempre do JWT; nunca de parâmetro, header ou corpo.
+- Camada 1: Hibernate `@TenantId`. Camada 2: RLS (`ENABLE` + `FORCE`) no PostgreSQL.
+- Aplicação conecta com usuário sem `SUPERUSER`/`BYPASSRLS`.
+- Recurso de outro escritório responde 404.
+- Consumidores de eventos definem o tenant a partir do evento.
+
+### 2.4 Proteção de dados
+- HTTPS (TLS) em todos os ambientes fora do local.
+- Segredos (banco, chave JWT) em variáveis de ambiente; nunca no repositório.
+- Logs sem senhas, tokens ou documentos pessoais (CPF/CNPJ mascarados).
+- Backup do banco com acesso restrito.
+- Somente dados fictícios em desenvolvimento, testes e demonstração.
+
+### 2.5 Desenvolvimento seguro
+- Validação de entrada com Bean Validation; consultas parametrizadas (JPA).
+- Cabeçalhos de segurança (CSP, HSTS, X-Content-Type-Options) e CORS restrito à origem do frontend.
+- Dependências monitoradas pelo Dependabot.
+- Testes de isolamento e autorização obrigatórios (ver [Plano de Testes](../06-qualidade-e-testes/plano-de-testes.md)).
+
+## 3. Modelo de ameaças (STRIDE)
+
+| Ameaça | Exemplo no sistema | Mitigação |
+|---|---|---|
+| **S**poofing (falsificação de identidade) | Roubo de senha; token forjado | Hash forte; bloqueio por tentativas; JWT assinado com expiração; MFA (futuro) |
+| **T**ampering (adulteração) | Alterar `tenant_id` no corpo/header/token | Tenant só do JWT validado; RLS `WITH CHECK` |
+| **R**epudiation (repúdio) | Usuário nega ter alterado um processo | `registro_auditoria` imutável com usuário, data/hora e antes/depois |
+| **I**nformation disclosure (vazamento) | Acesso a processo de outro escritório; consulta nativa sem filtro; descobrir pelo `409` do cadastro se um e-mail está cadastrado | Duas camadas de isolamento; 404 para recursos de outro tenant; logs sem dados sensíveis; no cadastro, risco aceito no MVP e limite de requisições depois (§2.1) |
+| **D**enial of service (negação de serviço) | Força bruta no login; consultas sem paginação | Limite de tentativas; paginação obrigatória; tamanho máximo de requisição |
+| **E**levation of privilege (elevação de privilégio) | Usuário com todas as permissões tentando operações de proprietário; usuário editando as próprias permissões | Operações do proprietário verificadas separadamente; gestão de permissões só pelo proprietário |
+
+## 4. Mapeamento OWASP Top 10 (2021)
+
+| Categoria | Tratamento |
+|---|---|
+| A01 Quebra de controle de acesso | Permissões + isolamento em duas camadas + testes |
+| A02 Falhas criptográficas | TLS; hash de senha; segredos fora do código |
+| A03 Injeção | JPA parametrizado; validação de entrada |
+| A04 Design inseguro | Modelo de ameaças; ADRs; princípio central |
+| A05 Configuração incorreta | Perfis; `ddl-auto=validate`; Actuator restrito; Swagger UI/OpenAPI desativados em produção; cabeçalhos |
+| A06 Componentes vulneráveis | Dependabot |
+| A07 Falhas de identificação e autenticação | Bloqueio por tentativas; política de senha; expiração do JWT |
+| A08 Falhas de integridade | CI com testes; imagens versionadas |
+| A09 Falhas de log e monitoramento | Auditoria; logs estruturados |
+| A10 SSRF | Sem chamadas a URLs informadas pelo usuário no MVP |
+
+## 5. Resposta a incidentes
+Ver [Runbook de Operação](../08-implantacao-e-operacao/runbook-de-operacao.md#4-procedimentos-de-incidente) e [Conformidade LGPD](conformidade-lgpd.md#6-incidentes-de-segurança).

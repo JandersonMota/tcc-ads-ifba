@@ -202,7 +202,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 **Decisão:**
 - O módulo `identidade` emite o token no login, por uma porta (`EmissorToken`) implementada com o `JwtEncoder` do Spring Security. A mesma aplicação valida o token com o OAuth2 Resource Server.
 - Assinatura **RS256**: a chave privada só assina e a pública só valida. As duas vêm de variável de ambiente (`JWT_CHAVE_PRIVADA`, `JWT_CHAVE_PUBLICA`, em PEM). Sem elas (perfil `local` e testes), um par temporário é gerado na inicialização.
-- Validade de **15 minutos**, sem *refresh token* no MVP.
+- Validade de **15 minutos**, sem *refresh token* no MVP (a sessão passou a ser renovada pela [ADR-018](#adr-018)).
 - Claims: `iss`, `sub` (usuário), `tenant_id`, `proprietario`, `permissoes`, `iat`, `exp` e `jti`.
 - Nas requisições, o `TenantDoTokenFiltro` lê `tenant_id` e `sub` do token **já validado** e define o tenant (ADR-012). O Spring Security nega por padrão: só cadastro, login, documentação da API e `/actuator/health` são públicos.
 
@@ -289,6 +289,29 @@ Assim, desativar um usuário derruba na hora os tokens que ele já tinha, e reat
 - (−) Banco e armazenamento não têm transação comum: uma falha entre os dois pode deixar um arquivo órfão (sem metadados, invisível), registrado em log. Nunca fica metadado sem arquivo, salvo exclusão manual no armazenamento.
 - (−) O backup do escritório (HU35) precisa levar também o conteúdo do armazenamento. Na HU35, a porta e os adaptadores passaram para o `compartilhado` (`compartilhado.armazenamento`, `compartilhado.infraestrutura.armazenamento`), usados também pela `portabilidade` para guardar os pacotes de backup e exportação.
 - (−) A imagem oficial do MinIO deixou de ser publicada no Docker Hub; o adaptador S3 é testado com o Adobe S3Mock (`ArmazenamentoS3IT`).
+
+---
+
+<a id="adr-018"></a>
+
+## ADR-018 – Renovação deslizante da sessão
+**Status:** Aceita (07/12/2026)
+
+**Contexto:** o token vale 15 minutos e não havia renovação (ADR-014): a sessão caía no meio do trabalho, e o frontend precisava de rascunho local e de um diálogo de novo login. A documentação de UX registrou essa lacuna como a de maior retorno para a experiência.
+
+**Decisão:**
+- `POST /api/autenticacao/renovar` (autenticado, sem corpo) troca o token ainda válido da requisição por um novo, sem senha. O token usado é revogado na `token_revogado` (ADR-016): a renovação é de uso único, e duas renovações simultâneas do mesmo token dão só um token novo (a segunda recebe `401`).
+- As permissões são lidas de novo na renovação (como no login), e o usuário precisa estar ativo.
+- Limite absoluto: a claim `auth_time` (início da sessão, como no OpenID Connect) passa de um token para o seguinte; a sessão dura no máximo `juridora.seguranca.jwt.duracao-maxima-sessao` (12 h) desde o login. O último token expira nesse limite, e depois dele a renovação responde `401` `/problemas/sessao-expirada`.
+- Ficam valendo a validade curta (15 min), a revogação no logout e a recusa de tokens anteriores a `sessoes_validas_desde`.
+
+**Alternativa descartada:** *refresh token* separado (opaco, guardado no banco e rotacionado a cada uso). É o padrão do OAuth, mas exige tabela, rotação com detecção de reuso e, para valer a pena, cookie `HttpOnly` (o frontend guarda o token no `sessionStorage`). Num cliente só, de primeira parte, a renovação do próprio token de acesso dá o mesmo resultado com menos peças.
+
+**Consequências:**
+- (+) Sem migração: reaproveita a revogação da ADR-016.
+- (+) Sessão parada por mais de 15 minutos termina (nada para renovar), o que protege máquinas compartilhadas do escritório.
+- (+) Permissões alteradas entram na próxima renovação, não só no próximo login.
+- (−) Quem obtiver um token válido pode mantê-lo vivo até o limite da sessão (no máximo 12 h), como num *refresh token* roubado; o logout e a desativação do usuário continuam encerrando na hora.
 
 ---
 
