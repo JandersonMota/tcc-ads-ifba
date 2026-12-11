@@ -250,29 +250,23 @@ Usuário com permissão → Criar processo → PERMITIDO
 - integrações contábeis;
 - recursos avançados de documentos.
 
-# 📌 Documento
-## Documento 1 — Visão do Produto
-Descreve o sistema completo:
-> Free + Pago + Business/Enterprise + integrações + financeiro completo + notificações + futuras funcionalidades.
+# 📌 Documentação
+A documentação completa do MVP fica na pasta [`doc-mvp`](doc-mvp/README.md), organizada em dez áreas:
 
-## Documento 2 — Especificação do MVP
-Define exatamente o que será implementado para o TCC.
+| # | Área | Principais documentos |
+|---|---|---|
+| 01 | Concepção e negócio | [Visão do Produto](doc-mvp/01-concepcao-e-negocio/visao-do-produto.md), [Modelo de Negócio](doc-mvp/01-concepcao-e-negocio/modelo-de-negocio.md), [Partes Interessadas](doc-mvp/01-concepcao-e-negocio/partes-interessadas.md), [Glossário](doc-mvp/01-concepcao-e-negocio/glossario.md) |
+| 02 | Requisitos e backlog | [Documento de Requisitos](doc-mvp/02-requisitos-e-backlog/documento-de-requisitos.md), [Regras de Negócio](doc-mvp/02-requisitos-e-backlog/regras-de-negocio.md), [Backlog do Produto](doc-mvp/02-requisitos-e-backlog/backlog-do-produto.md) |
+| 03 | UX e design | [Personas](doc-mvp/03-ux-e-design/personas.md), [Jornadas e Fluxos](doc-mvp/03-ux-e-design/jornadas-e-fluxos.md), [Mapa de Telas e Wireframes](doc-mvp/03-ux-e-design/mapa-de-telas-e-wireframes.md), [Guia de Interface](doc-mvp/03-ux-e-design/guia-de-interface.md) |
+| 04 | Arquitetura e design técnico | [Documento de Arquitetura](doc-mvp/04-arquitetura-e-design-tecnico/documento-de-arquitetura.md), [ADRs](doc-mvp/04-arquitetura-e-design-tecnico/adrs.md), [Modelo de Dados](doc-mvp/04-arquitetura-e-design-tecnico/modelo-de-dados.md), [Especificação da API](doc-mvp/04-arquitetura-e-design-tecnico/especificacao-da-api.md), [Diagramas UML](doc-mvp/04-arquitetura-e-design-tecnico/diagramas-uml.md) |
+| 05 | Planejamento e gestão | [Plano do Projeto](doc-mvp/05-planejamento-e-gestao/plano-do-projeto.md), [Roadmap do MVP](doc-mvp/05-planejamento-e-gestao/roadmap.md), [Gestão de Riscos](doc-mvp/05-planejamento-e-gestao/gestao-de-riscos.md) |
+| 06 | Qualidade e testes | [Plano de Testes](doc-mvp/06-qualidade-e-testes/plano-de-testes.md), [Casos de Teste](doc-mvp/06-qualidade-e-testes/casos-de-teste.md), [Definição de Pronto](doc-mvp/06-qualidade-e-testes/definicao-de-pronto.md) |
+| 07 | Código e desenvolvimento | [Configuração do Ambiente](doc-mvp/07-codigo-e-desenvolvimento/configuracao-do-ambiente.md), [Padrões de Código](doc-mvp/07-codigo-e-desenvolvimento/padroes-de-codigo.md), [Fluxo de Trabalho Git](doc-mvp/07-codigo-e-desenvolvimento/fluxo-de-trabalho-git.md), [Planos de Implementação das HUs](doc-mvp/07-codigo-e-desenvolvimento/planos-de-implementacao/) |
+| 08 | Implantação e operação | [Plano de Implantação](doc-mvp/08-implantacao-e-operacao/plano-de-implantacao.md), [Runbook de Operação](doc-mvp/08-implantacao-e-operacao/runbook-de-operacao.md) |
+| 09 | Usuário final e suporte | [Manual do Usuário](doc-mvp/09-usuario-final-e-suporte/manual-do-usuario.md), [FAQ e Suporte](doc-mvp/09-usuario-final-e-suporte/faq.md) |
+| 10 | Segurança e conformidade | [Política de Segurança e Modelo de Ameaças](doc-mvp/10-seguranca-e-conformidade/politica-de-seguranca.md), [Matriz de Permissões](doc-mvp/10-seguranca-e-conformidade/matriz-de-permissoes.md), [Conformidade LGPD](doc-mvp/10-seguranca-e-conformidade/conformidade-lgpd.md) |
 
-## Documento 3 — Roadmap
-Define o que será implementado depois:
-```
-MVP
- ↓
-V1
- ↓
-V2
- ↓
-Business
- ↓
-Enterprise
- ↓
-IA
-```
+As pendências em aberto da documentação estão no [índice do `doc-mvp`](doc-mvp/README.md#pendências).
 
 # 📌 Arquitetura do Software 🏗️
 Arquitetura escolhida:
