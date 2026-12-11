@@ -23,8 +23,10 @@ Legenda usada nos documentos: **Proposta** = sugestão a confirmar; **a definir*
 
 | Pendência | Onde aparece |
 |---|---|
-| Framework do frontend, emissor do JWT | Arquitetura, ADRs |
-| Formato do backup/exportação | ADRs |
-| Hospedagem da demonstração | Implantação |
-| Calendário do TCC e composição da banca | Plano do Projeto, Partes Interessadas |
-| Confirmar regras e permissões marcadas como "Proposta" | Regras de Negócio, Matriz de Permissões |
+| Hospedagem da demonstração | Plano de Implantação, Plano do Projeto, Modelo de Negócio |
+| Calendário do TCC, composição da banca e frequência das reuniões com o orientador | Plano do Projeto, Partes Interessadas, Roadmap |
+| Confirmar requisitos e regras marcados como "Proposta" | Documento de Requisitos, Regras de Negócio, Modelo de Negócio |
+| Ferramenta dos testes ponta a ponta (E2E) | Plano de Testes |
+| Valores das cores semânticas e protótipos de alta fidelidade | Guia de Interface, Mapa de Telas e Wireframes |
+
+Decididas: framework do frontend (Angular 22, [Documento de Arquitetura](04-arquitetura-e-design-tecnico/documento-de-arquitetura.md)), emissor do JWT ([ADR-014](04-arquitetura-e-design-tecnico/adrs.md)) e formato do backup/exportação (ZIP com JSON ou CSV, [ADR-006](04-arquitetura-e-design-tecnico/adrs.md)).
