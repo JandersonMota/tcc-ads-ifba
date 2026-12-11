@@ -99,7 +99,7 @@ TCC
 | Framework backend | [Spring Boot](https://start.spring.io/) 4.2.0 | ✅ Definido |
 | Persistência | Spring Data JPA / Hibernate 7.4 | ✅ Definido (versão gerenciada pelo Spring Boot) |
 | Modularidade | Spring Modulith 2.2.0 | ✅ Definido |
-| Autenticação/autorização | Spring Security 7.2 + JWT (OAuth2 Resource Server) | ⏳ Emissor do token a definir (próprio ou Spring Authorization Server) |
+| Autenticação/autorização | Spring Security 7.2 + JWT (OAuth2 Resource Server) | ✅ Definido (token emitido pela própria aplicação com `JwtEncoder`, assinatura RS256; [ADR-014](doc-mvp/04-arquitetura-e-design-tecnico/adrs.md#adr-014--emissor-do-jwt-a-própria-aplicação-com-jwtencoder)) |
 | Documentação da API | SpringDoc OpenAPI 3.2.1 (Swagger UI) | ✅ Definido |
 | Observabilidade | Spring Boot Actuator | ✅ Definido |
 | Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.5.1 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
