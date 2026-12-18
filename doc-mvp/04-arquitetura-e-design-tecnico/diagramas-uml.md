@@ -1,6 +1,6 @@
 # Diagramas UML
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 17/12/2026
 > **Fontes:** [README do repositório](../../README.md) · [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md) · [Regras de Negócio](../02-requisitos-e-backlog/regras-de-negocio.md) · [Documento de Arquitetura](documento-de-arquitetura.md) · [Modelo de Dados](modelo-de-dados.md) · [Especificação da API](especificacao-da-api.md) · [Matriz de Permissões](../10-seguranca-e-conformidade/matriz-de-permissoes.md) · [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md)
 
 Os diagramas usam **Mermaid** (renderizado pelo GitHub e pelo IntelliJ). Nomes de classes, eventos e permissões seguem o [Glossário](../01-concepcao-e-negocio/glossario.md) e os [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md).
@@ -377,13 +377,21 @@ classDiagram
         ATIVIDADE_EDITAR
         ATIVIDADE_EXCLUIR
         ATIVIDADE_DELEGAR
+        EQUIPE_CRIAR
+        EQUIPE_EDITAR
+        EQUIPE_EXCLUIR
+        EQUIPE_MEMBROS_DEFINIR
         FINANCEIRO_VISUALIZAR
         FINANCEIRO_CRIAR
         FINANCEIRO_EDITAR
         FINANCEIRO_EXCLUIR
         FINANCEIRO_PAGAMENTO_REGISTRAR
         USUARIO_VISUALIZAR
-        USUARIO_GERENCIAR
+        USUARIO_CRIAR
+        USUARIO_EDITAR
+        USUARIO_GRUPO_TROCAR
+        USUARIO_DESATIVAR
+        USUARIO_PERMISSOES_CONFIGURAR
         DASHBOARD_VISUALIZAR
         AUDITORIA_VISUALIZAR
     }
@@ -847,7 +855,7 @@ classDiagram
         +JSON dadosAlterados
     }
     class AuditoriaListener {
-        <<@ApplicationModuleListener>>
+        <<@Async @TransactionalEventListener>>
         +aoOcorrerEvento(EventoDominio evento) void
     }
     class Notificacao {

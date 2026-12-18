@@ -1,6 +1,6 @@
 # Modelo de Dados
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 17/12/2026
 
 ## 1. Regras gerais
 
@@ -9,6 +9,7 @@
 - Toda tabela de negócio tem `tenant_id UUID NOT NULL REFERENCES escritorio(id)`, índice iniciando por `tenant_id` e **RLS** (`ENABLE` + `FORCE`).
 - Chaves únicas de negócio incluem `tenant_id` (ex.: `UNIQUE (tenant_id, numero_cnj)`).
 - **Sem FK entre tabelas de módulos diferentes** (exceto `escritorio`); referência apenas pelo ID.
+- FK entre tabelas do mesmo módulo inclui o tenant: `FOREIGN KEY (tenant_id, x_id) REFERENCES pai (tenant_id, id)`, com `UNIQUE (tenant_id, id)` no pai (V31). A verificação de FK ignora o RLS; só a chave composta impede que a linha de um escritório aponte para a de outro.
 - Valores monetários em `NUMERIC(15,2)`; datas/horas em `TIMESTAMPTZ`.
 - Colunas de controle: `created_at`, `updated_at`, `created_by`.
 
@@ -62,7 +63,7 @@
 | ativo | BOOLEAN | |
 | created_at | TIMESTAMPTZ | |
 
-`escritorio` não tem RLS por `tenant_id`; o acesso fica restrito aos módulos `escritorio` e `identidade`.
+`escritorio` não tem `tenant_id` (é o próprio tenant), mas tem RLS por `id = app.tenant_id` desde a V31: cada escritório só vê e altera a própria linha; o cadastro público define o tenant do escritório novo antes do `INSERT`, e a aplicação (`app_user`) não exclui escritório. O acesso fica restrito aos módulos `escritorio` e `identidade`.
 
 ### usuario
 | Coluna | Tipo | Observação |
@@ -304,6 +305,9 @@ V25__criar_contrato.sql            (contratos e honorario.contrato_id)       ✅
 V26__criar_documento.sql           (documentos anexados – documento)          ✅ implementada (HU33)
 V27__criar_notificacao.sql         (central de notificações – notificacao)    ✅ implementada (HU34)
 V28__criar_solicitacao_portabilidade.sql (backup e exportação – portabilidade) ✅ implementada (HU35)
+V29__dividir_permissoes_de_equipe_e_usuario.sql (uma permissão por ação)  ✅ implementada
+V30__separar_acoes_de_equipe_e_usuario.sql (membros, trocar grupo, desativar) ✅ implementada
+V31__chaves_por_tenant_e_rls_do_escritorio.sql (FK com tenant, RLS no escritório) ✅ implementada
 ```
 
 O financeiro também foi dividido por história: a `V16` cria só o honorário, a `V17` só as contas e a `V18` os pagamentos com as receitas e despesas que eles geram.

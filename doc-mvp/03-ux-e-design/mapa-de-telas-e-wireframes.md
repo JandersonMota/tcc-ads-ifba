@@ -1,8 +1,8 @@
 # Mapa de Telas e Wireframes
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
-Wireframes de baixa fidelidade. Protótipos de alta fidelidade: *a definir* (ex.: Figma).
+Wireframes de baixa fidelidade, do início do projeto. As telas implementadas e o inventário atualizado ficam no repositório do frontend (`tcc-frontend-ads-ifba`, `docs/ux-ui/05-telas` e `10-inventario-de-telas.md`).
 
 ## 1. Mapa do site
 

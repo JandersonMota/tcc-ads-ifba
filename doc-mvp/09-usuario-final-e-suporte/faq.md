@@ -1,6 +1,6 @@
 # Perguntas Frequentes (FAQ)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ### Outro escritório pode ver meus dados?
 Não. Cada escritório é isolado. O sistema verifica o escritório em todas as operações, e o banco de dados possui uma segunda proteção que bloqueia o acesso a dados de outro escritório.
@@ -9,7 +9,7 @@ Não. Cada escritório é isolado. O sistema verifica o escritório em todas as 
 O **Proprietário** do escritório.
 
 ### Dei todas as permissões a um advogado. Ele virou proprietário?
-Não. Operações como gerenciar grupos, permissões, backup e exclusão do escritório são exclusivas do proprietário.
+Não. Backup, exportação e exclusão do escritório continuam exclusivos do proprietário, e ninguém altera o grupo Proprietário. Gerenciar grupos e permissões é, por padrão, só do proprietário, mas ele pode delegar com a permissão `USUARIO_PERMISSOES_CONFIGURAR`; quem a recebe só dá ou tira o que tem e não altera as próprias permissões.
 
 ### Um usuário saiu do escritório. Excluo a conta?
 **Desative** o usuário. Ele perde o acesso, mas o histórico (atividades, auditoria) é preservado.

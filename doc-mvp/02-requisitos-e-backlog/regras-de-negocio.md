@@ -1,6 +1,6 @@
 # Regras de Negócio
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 `Proposta` = regra sugerida neste documento, a confirmar.
 
@@ -11,9 +11,9 @@
 | RN01 | Todo dado operacional pertence a exatamente um escritório (tenant). | RF09 |
 | RN02 | Um usuário nunca acessa dados de outro escritório, mesmo manipulando a requisição. Recursos de outro escritório são tratados como inexistentes. | RF09 |
 | RN03 | Cada escritório possui um único **Proprietário**, criado no cadastro do escritório. | RF01 |
-| RN04 | O Proprietário possui todas as permissões funcionais e as operações exclusivas: gerenciar grupos e permissões, remover usuários, solicitar backup, exportar dados, alterar configurações críticas, transferir propriedade e excluir o escritório. | RF05–RF07, RF38, RF39 |
+| RN04 | O Proprietário possui todas as permissões funcionais e as operações exclusivas: remover usuários, solicitar backup, exportar dados, alterar configurações críticas, transferir propriedade e excluir o escritório. O grupo Proprietário e as permissões do proprietário não são alterados por ninguém. *(Gerenciar grupos e permissões era exclusivo até 16/12/2026; agora é delegável pela permissão `USUARIO_PERMISSOES_CONFIGURAR`, que nos grupos padrão só o Proprietário tem.)* | RF05–RF07, RF38, RF39 |
 | RN05 | Conceder 100% das permissões funcionais a um usuário **não** o torna proprietário. | RF06 |
-| RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. *(Implementada na HU30: só o proprietário define as exceções; valem no próximo login; redundantes com o grupo são guardadas; o grupo Proprietário ignora as exceções e o proprietário não as recebe, RN04.)* | RF06, RF07 |
+| RN06 | Permissões efetivas = permissões do grupo + permissões concedidas individualmente − permissões revogadas individualmente. *(Implementada na HU30: quem tem `USUARIO_PERMISSOES_CONFIGURAR` define as exceções, só das permissões que tem e nunca as próprias; valem no próximo login; redundantes com o grupo são guardadas; o grupo Proprietário ignora as exceções e o proprietário não as recebe, RN04.)* | RF06, RF07 |
 | RN07 | Grupos padrão e personalizados podem ser renomeados e só são excluídos se não tiverem usuários, ativos ou desativados. O grupo Proprietário não pode ser renomeado nem excluído (RN04) e é reservado ao dono do escritório: o proprietário não sai dele e nenhum outro usuário entra nele (HU10). *(Confirmada na HU09; reserva do grupo na HU10)* | RF05 |
 | RN08 | Usuário desativado não consegue autenticar; seus registros permanecem. *(Proposta)* | RF04 |
 | RN09 | No MVP, todo escritório está no plano **Free**, limitado a **2 usuários ativos**, **50 clientes**, **50 processos** (clientes ativos e desativados, processos em qualquer status: só a exclusão libera vaga) e **1 GB de documentos** (HU33: a soma dos arquivos anexados; excluir documentos libera espaço). Os limites vêm de configuração. Ao atingir um limite, apenas a criação é bloqueada; leitura, edição, desativação e exportação continuam permitidos. | RF01, RF04, RF11, RF12, RF39, RF36 |

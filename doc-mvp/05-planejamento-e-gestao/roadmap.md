@@ -1,6 +1,6 @@
 # Roadmap do MVP
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 > **Fonte:** [`README.md`](../../README.md)
 
 ## 1. Entregas do MVP
@@ -23,6 +23,8 @@ Versões no formato SemVer; datas conforme o calendário do TCC *(a definir)*.
 ```
 
 O marco **0.5.0** conclui todas as funcionalidades obrigatórias.
+
+**Situação em 17/12/2026:** o backend concluiu as fases 0 a 5: todas as histórias obrigatórias e desejáveis (HU01 a HU35) estão na `main`, mais a revisão de permissões (uma por ação) e de integridade do banco (V31). O frontend Angular está em andamento. Ainda não há *tags* nem *releases* no GitHub: criá-las junto com a fase 6.
 
 ## 2. Critérios para fechar cada versão
 

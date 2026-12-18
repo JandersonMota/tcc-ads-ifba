@@ -1,18 +1,18 @@
 # Runbook de Operação
 
-> **Escopo:** MVP (TCC) – ambiente de demonstração · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) – ambiente de demonstração · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ## 1. Operações básicas
 
 | Operação | Comando (Docker Compose) |
 |---|---|
-| Subir tudo | `docker compose up -d` |
-| Parar | `docker compose down` |
-| Ver logs do backend | `docker compose logs -f backend` |
+| Subir tudo | `docker compose -f docker/docker-compose.yml --profile api up -d --build` |
+| Parar | `docker compose -f docker/docker-compose.yml --profile api down` |
+| Ver logs do backend | `docker compose -f docker/docker-compose.yml logs -f juridora-api` |
 | Estado da aplicação | `GET /actuator/health` |
-| Acessar o banco | `docker compose exec juridora-postgres psql -U app_owner -d juridora` |
+| Acessar o banco | `docker compose -f docker/docker-compose.yml exec juridora-postgres psql -U app_owner -d juridora` |
 
-> Ambiente de desenvolvimento: o `docker-compose.yml` atual fica em `docker/` e sobe apenas o banco (`juridora-postgres`, PostgreSQL 18); use `docker compose -f docker/docker-compose.yml ...`. O serviço `backend` entra quando o `Dockerfile` for criado.
+> O `docker-compose.yml` fica em `docker/`: sem perfil, sobe só o banco (`juridora-postgres`, PostgreSQL 18.7); com `--profile api`, também a API (`juridora-api`, imagem do `Dockerfile`). Os comandos de backup abaixo usam o mesmo `-f docker/docker-compose.yml`.
 
 ## 2. Backup e restauração da infraestrutura
 
@@ -36,9 +36,10 @@ docker compose exec -T juridora-postgres pg_restore -U app_owner -d juridora --c
 
 ## 3. Monitoramento e logs
 
-- Logs estruturados com `tenant_id`, `user_id` e identificador da requisição; **sem** senhas, tokens ou documentos pessoais.
-- Spring Boot Actuator: `health` e métricas básicas (exposição restrita). O Spring Modulith Actuator expõe também `/actuator/modulith` (estrutura dos módulos), igualmente restrito.
-- Verificar periodicamente a tabela de publicação de eventos do Spring Modulith: eventos não concluídos indicam falha em listeners (auditoria/notificação).
+- Logs estruturados com `tenant_id`, `user_id` e identificador da requisição *(pendente; hoje são os logs padrão do Spring Boot)*; **sem** senhas, tokens ou documentos pessoais.
+- Spring Boot Actuator: `health` e métricas básicas (exposição restrita). Só `/actuator/health` é público; `/actuator/info` e `/actuator/modulith` estão expostos, mas negados a todos pela segurança (HU11).
+- Verificar periodicamente a `event_publication`: com `completion-mode: delete` (V31), a publicação entregue é apagada, então toda linha que fica é um evento pendente e indica falha em listener (auditoria, notificação, portabilidade). As pendentes são reentregues ao reiniciar.
+- Tarefas agendadas: limpeza dos tokens revogados vencidos (1 h), das notificações lidas há mais de 90 dias (6 h) e manutenção da portabilidade (1 h).
 
 ## 4. Procedimentos de incidente
 

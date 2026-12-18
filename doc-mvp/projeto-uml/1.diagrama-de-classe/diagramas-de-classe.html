@@ -133,7 +133,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     <p class="lede">Modelo de análise e projeto da plataforma multi-tenant para escritórios de advocacia: casos de uso, módulos, classes de domínio, estados, sequências, fluxo principal e implantação. Elaborado a partir da documentação do MVP, antes da implementação.</p>
     <div class="meta">
       <span class="chip">Rascunho v0.1</span>
-      <span class="chip">Atualizado em 21/10/2026</span>
+      <span class="chip">Atualizado em 17/12/2026</span>
       <span class="chip">Monólito modular · DDD · Hexagonal</span>
       <span class="chip">Java 25 · Spring Modulith · PostgreSQL + RLS</span>
     </div>
@@ -154,13 +154,13 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
   <main>
     <div class="legend">
       <span><b>(des.)</b> funcionalidade desejável</span>
-      <span><b>(a classificar)</b> prazos e audiências sem prioridade definida</span>
+      <span>Atualizado em 17/12/2026: todos os casos de uso, inclusive os desejáveis, estão implementados no backend</span>
       <span><b>(proposta)</b> nome sugerido, a confirmar</span>
       <span><b class="ref">RF/RN</b> requisito ou regra de negócio</span>
     </div>
     <h2 id="s1"><span class="num">1</span>Diagrama de casos de uso</h2>
     <p>Atores:</p>
-    <div class="scroll"><table><thead><tr><th>Ator</th><th>Descrição</th></tr></thead><tbody><tr><td>Visitante</td><td>Pessoa não autenticada (cadastro e login).</td></tr><tr><td>Usuário do escritório</td><td>Gerente, Advogado, Estagiário ou Usuário. Cada caso de uso exige a permissão correspondente (ex.: <code>PROCESSO_CRIAR</code>), conforme a Matriz de Permissões.</td></tr><tr><td>Proprietário</td><td>Especialização do usuário do escritório: possui todas as permissões funcionais e as operações exclusivas (<span class="ref">RN04</span>).</td></tr></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Ator</th><th>Descrição</th></tr></thead><tbody><tr><td>Visitante</td><td>Pessoa não autenticada (cadastro e login).</td></tr><tr><td>Usuário do escritório</td><td>Gerente, Advogado, Estagiário ou Usuário. Cada caso de uso exige a permissão correspondente (ex.: <code>PROCESSO_CRIAR</code>), conforme a Matriz de Permissões; com a permissão, também gerencia usuários, grupos, permissões e consulta a auditoria.</td></tr><tr><td>Proprietário</td><td>Especialização do usuário do escritório: possui sempre todas as permissões e as operações exclusivas: backup, exportação e nome do escritório (<span class="ref">RN04</span>).</td></tr></tbody></table></div>
 
     <figure class="diagram"><div class="scroll"><pre class="mermaid">flowchart LR
         visitante(["👤 Visitante"])
@@ -187,8 +187,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC13(["RF13 Vincular clientes ao processo"])
                 UC14(["RF14 Gerenciar partes"])
                 UC15(["RF15 Registrar movimentação"])
-                UC16(["RF16 Gerenciar prazos (a classificar)"])
-                UC17(["RF17 Gerenciar audiências (a classificar)"])
+                UC16(["RF16 Gerenciar prazos (des.)"])
+                UC17(["RF17 Gerenciar audiências (des.)"])
             end
             subgraph ope["Gestão operacional"]
                 UC18(["RF18 Gerenciar atividades"])
@@ -237,10 +237,10 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         usuario --- UC36
         usuario --- UC37
 
-        proprietario --- UC05
-        proprietario --- UC06
-        proprietario --- UC07
-        proprietario --- UC10
+        usuario --- UC05
+        usuario --- UC06
+        usuario --- UC07
+        usuario --- UC10
         proprietario --- UC38
         proprietario --- UC39
 
@@ -300,8 +300,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC13(["RF13 Vincular clientes ao processo"])
                 UC14(["RF14 Gerenciar partes"])
                 UC15(["RF15 Registrar movimentação"])
-                UC16(["RF16 Gerenciar prazos (a classificar)"])
-                UC17(["RF17 Gerenciar audiências (a classificar)"])
+                UC16(["RF16 Gerenciar prazos (des.)"])
+                UC17(["RF17 Gerenciar audiências (des.)"])
             end
             subgraph ope["Gestão operacional"]
                 UC18(["RF18 Gerenciar atividades"])
@@ -420,8 +420,8 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC13(["RF13 Vincular clientes ao processo"])
                 UC14(["RF14 Gerenciar partes"])
                 UC15(["RF15 Registrar movimentação"])
-                UC16(["RF16 Gerenciar prazos (a classificar)"])
-                UC17(["RF17 Gerenciar audiências (a classificar)"])
+                UC16(["RF16 Gerenciar prazos (des.)"])
+                UC17(["RF17 Gerenciar audiências (des.)"])
             end
             subgraph fin["Gestão financeira"]
                 UC25(["RF25 Registrar honorário"])

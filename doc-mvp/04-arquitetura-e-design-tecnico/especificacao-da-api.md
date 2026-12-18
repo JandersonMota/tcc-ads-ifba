@@ -1,8 +1,8 @@
 # Especificação da API REST
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
-A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.1** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Essas rotas ficam disponíveis nos perfis `local` e `demo` e desativadas em produção. Este documento define convenções e o mapa de endpoints.
+A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.1** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Elas só existem no perfil `local` e nos testes; sem perfil, como em produção, ficam desligadas ([ADR-011](adrs.md#adr-011)). Este documento define convenções e o mapa de endpoints.
 
 ## 1. Convenções
 
@@ -63,17 +63,17 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 ### Usuários, grupos e permissões
 | Método | Caminho | Permissão |
 |---|---|---|
-| GET/POST | `/api/usuarios` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
-| GET/PUT | `/api/usuarios/{id}` | `USUARIO_VISUALIZAR` / `USUARIO_GERENCIAR` |
-| PUT | `/api/usuarios/{id}/grupo` | `USUARIO_GERENCIAR` (HU10: trocar o grupo) |
-| POST | `/api/usuarios/{id}/desativar` | `USUARIO_GERENCIAR` |
-| POST | `/api/usuarios/{id}/reativar` | `USUARIO_GERENCIAR` |
-| GET | `/api/grupos` | `USUARIO_GERENCIAR` (HU08: escolher o grupo do usuário novo) |
-| POST | `/api/grupos` | Proprietário |
-| GET/PUT/DELETE | `/api/grupos/{id}` | Proprietário |
-| PUT | `/api/grupos/{id}/permissoes` | Proprietário |
-| GET/PUT | `/api/usuarios/{id}/permissoes` | Proprietário (HU30: permissões individuais) |
-| GET | `/api/permissoes` | Catálogo de permissões — Proprietário |
+| GET/POST | `/api/usuarios` | `USUARIO_VISUALIZAR` / `USUARIO_CRIAR` |
+| GET/PUT | `/api/usuarios/{id}` | `USUARIO_VISUALIZAR` / `USUARIO_EDITAR` |
+| PUT | `/api/usuarios/{id}/grupo` | `USUARIO_GRUPO_TROCAR` (HU10: trocar o grupo) |
+| POST | `/api/usuarios/{id}/desativar` | `USUARIO_DESATIVAR` |
+| POST | `/api/usuarios/{id}/reativar` | `USUARIO_DESATIVAR` |
+| GET | `/api/grupos` | `USUARIO_CRIAR`, `USUARIO_GRUPO_TROCAR` ou `USUARIO_PERMISSOES_CONFIGURAR` (escolher o grupo) |
+| POST | `/api/grupos` | `USUARIO_PERMISSOES_CONFIGURAR` |
+| GET/PUT/DELETE | `/api/grupos/{id}` | `USUARIO_PERMISSOES_CONFIGURAR` |
+| PUT | `/api/grupos/{id}/permissoes` | `USUARIO_PERMISSOES_CONFIGURAR` |
+| GET/PUT | `/api/usuarios/{id}/permissoes` | `USUARIO_PERMISSOES_CONFIGURAR` (HU30: permissões individuais) |
+| GET | `/api/permissoes` | Catálogo de permissões — `USUARIO_PERMISSOES_CONFIGURAR` |
 
 ### Clientes
 | Método | Caminho | Permissão |
@@ -117,7 +117,10 @@ A especificação definitiva é gerada a partir do código em **OpenAPI 3** com 
 | POST | `/api/atividades/{id}/assumir` | `ATIVIDADE_VISUALIZAR` e ser membro da equipe (HU28) |
 | POST | `/api/atividades/{id}/iniciar`, `/concluir`, `/reabrir`, `/retomar`, `/bloquear`, `/desbloquear`, `/cancelar` | `ATIVIDADE_EDITAR` ou responsável (HU20) |
 | GET | `/api/equipes`, `/api/equipes/{id}` | `ATIVIDADE_VISUALIZAR` (HU28) |
-| POST/PUT/DELETE | `/api/equipes`, `/api/equipes/{id}`, `PUT /api/equipes/{id}/membros` | `EQUIPE_GERENCIAR` (HU28) |
+| POST | `/api/equipes` | `EQUIPE_CRIAR` (HU28) |
+| PUT | `/api/equipes/{id}` | `EQUIPE_EDITAR` (HU28) |
+| PUT | `/api/equipes/{id}/membros` | `EQUIPE_MEMBROS_DEFINIR` (HU28) |
+| DELETE | `/api/equipes/{id}` | `EQUIPE_EXCLUIR` (HU28) |
 | GET/POST | `/api/atividades/{id}/comentarios` | `ATIVIDADE_VISUALIZAR` (HU29) |
 | GET | `/api/atividades/{id}/comentarios/{comentarioId}` | `ATIVIDADE_VISUALIZAR` (HU29) |
 | GET | `/api/atividades/{id}/historico` | `ATIVIDADE_VISUALIZAR` (HU29) |
@@ -291,7 +294,7 @@ Autenticado, sem corpo. Troca o token do cabeçalho `Authorization`, ainda váli
 
 ### Gestão de usuários (HU08)
 
-Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado`) em todas as operações. Ler exige `USUARIO_VISUALIZAR`; as demais operações exigem `USUARIO_GERENCIAR` (sem a permissão: `403`).
+Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado`) em todas as operações. Ler exige `USUARIO_VISUALIZAR`; cadastrar, `USUARIO_CRIAR`; editar, `USUARIO_EDITAR`; trocar o grupo, `USUARIO_GRUPO_TROCAR`; desativar e reativar, `USUARIO_DESATIVAR` (sem a permissão: `403`). Até as V29/V30, todas eram `USUARIO_GERENCIAR`.
 
 **`GET /api/usuarios?page=0&size=20&sort=nome,asc`**: página `{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }`. Cada usuário vem como `{ "id", "nome", "email", "grupoId", "proprietario", "ativo" }`, ativos e desativados juntos. A ordenação aceita `nome`, `email` e `ativo` (outros campos são ignorados), e o tamanho máximo da página é 100.
 
@@ -322,11 +325,11 @@ Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado
 
 **`POST /api/usuarios/{id}/reativar`**: `204`, mesmo se o usuário já estava ativo. Erro `422` (`/problemas/limite-do-plano`) quando o plano já está no limite. Os tokens emitidos antes da desativação continuam inválidos.
 
-**`GET /api/grupos`**: `200` com `[{ "id", "nome", "padrao" }]`, em ordem de nome.
+**`GET /api/grupos`**: `200` com `[{ "id", "nome", "padrao" }]`, em ordem de nome, com `USUARIO_CRIAR`, `USUARIO_GRUPO_TROCAR` ou `USUARIO_PERMISSOES_CONFIGURAR`.
 
 ### Grupos e permissões (HU09)
 
-Criar, consultar, renomear, editar permissões e excluir grupos são operações exclusivas do proprietário (RN04): o token dele carrega o papel `ROLE_PROPRIETARIO`, derivado da claim `proprietario`. Nenhuma permissão atribuível dá esse acesso, nem todas juntas (RN05): os demais recebem `403` (`/problemas/sem-permissao`). Grupo de outro escritório responde `404` (`/problemas/grupo-nao-encontrado`) em todas as operações.
+Criar, consultar, renomear, editar permissões e excluir grupos exigem `USUARIO_PERMISSOES_CONFIGURAR`, que nos grupos padrão só o Proprietário tem (até 16/12/2026, eram exclusivas do proprietário, `ROLE_PROPRIETARIO`). Sem ela, `403` (`/problemas/sem-permissao`), mesmo com todas as outras. Quem a tem sem ser o proprietário só dá ou tira permissões que tem: no `POST` e no `PUT /permissoes`, uma permissão que entra ou sai e falta a quem chama responde `403` ("Fora do seu alcance: …"), e as que ele não tem ficam onde estão. Grupo de outro escritório responde `404` (`/problemas/grupo-nao-encontrado`) em todas as operações.
 
 **`GET /api/permissoes`**: `200` com o catálogo (`["CLIENTE_VISUALIZAR", ...]`), na ordem da Matriz de Permissões.
 
@@ -350,7 +353,7 @@ Criar, consultar, renomear, editar permissões e excluir grupos são operações
 
 ### Permissões individuais (HU30)
 
-Só o proprietário (`hasRole('PROPRIETARIO')`). Permissões efetivas = as do grupo + as concedidas − as revogadas (RN06); elas vão para a claim `permissoes` do token e para `GET /api/perfil`.
+Com `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário). Quem configura só concede ou revoga o que tem e não altera as próprias exceções. Permissões efetivas = as do grupo + as concedidas − as revogadas (RN06); elas vão para a claim `permissoes` do token e para `GET /api/perfil`.
 
 **`GET /api/usuarios/{id}/permissoes`**: `200` com as permissões do usuário, na ordem do catálogo.
 
@@ -367,9 +370,10 @@ Só o proprietário (`hasRole('PROPRIETARIO')`). Permissões efetivas = as do gr
 | Resposta | Quando |
 |---|---|
 | `400` | lista ausente, permissão fora do catálogo ou a mesma nas duas listas |
-| `403` – `/problemas/sem-permissao` | quem chama não é o proprietário |
+| `403` – `/problemas/sem-permissao` | quem chama não tem `USUARIO_PERMISSOES_CONFIGURAR`, ou uma permissão concedida ou revogada falta a ele ("Fora do seu alcance: …") |
 | `404` – `/problemas/usuario-nao-encontrado` | usuário inexistente ou de outro escritório |
 | `422` – `/problemas/permissoes-do-proprietario` | o usuário é o proprietário, que tem sempre todas as permissões (RN04) |
+| `422` – `/problemas/auto-alteracao-de-permissoes` | o usuário é quem chama: ninguém altera as próprias exceções |
 
 Auditoria: `USUARIO_PERMISSOES_ALTERADAS` na entidade `USUARIO`, com `concedidas` e `revogadas` antes e depois.
 
@@ -569,7 +573,7 @@ Publica `AtividadeDelegadaEvent` (notificação do RN17, HU34) e registra `ATIVI
 
 ### Equipes e delegação a equipes (HU28)
 
-**Equipes.** `GET /api/equipes` (em ordem de nome) e `GET /api/equipes/{id}` com `ATIVIDADE_VISUALIZAR`; `POST /api/equipes` (`201`), `PUT /api/equipes/{id}`, `PUT /api/equipes/{id}/membros` e `DELETE /api/equipes/{id}` (`204`) com `EQUIPE_GERENCIAR`.
+**Equipes.** `GET /api/equipes` (em ordem de nome) e `GET /api/equipes/{id}` com `ATIVIDADE_VISUALIZAR`; `POST /api/equipes` (`201`) com `EQUIPE_CRIAR`; `PUT /api/equipes/{id}` com `EQUIPE_EDITAR`; `PUT /api/equipes/{id}/membros` com `EQUIPE_MEMBROS_DEFINIR`; `DELETE /api/equipes/{id}` (`204`) com `EQUIPE_EXCLUIR` (até as V29/V30, todas eram `EQUIPE_GERENCIAR`).
 
 ```json
 POST /api/equipes

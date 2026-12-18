@@ -1,6 +1,6 @@
 # Backlog do Produto
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Critérios de aceitação em Dado/Quando/Então. Estimativas em pontos (1, 2, 3, 5, 8) são **propostas** para planejamento.
 
@@ -35,7 +35,7 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 | HU04 | Como desenvolvedor, quero um pipeline de CI que execute `mvn verify` a cada push para garantir que testes e verificação de módulos passem. | 2 |
 
 **HU01 – Critérios de aceitação**
-- Dado o repositório clonado com JDK 25, quando executo `./mvnw verify`, então o build compila e os testes passam (Maven 3.10.2 pelo Maven Wrapper, Spring Boot 4.2.0, Spring Modulith 2.2.0; versões atualizadas em 03/12/2026, depois das atualizações do Dependabot).
+- Dado o repositório clonado com JDK 25, quando executo `./mvnw verify`, então o build compila e os testes passam (Maven 3.10.3 pelo Maven Wrapper, desde 17/12/2026, Spring Boot 4.2.0, Spring Modulith 2.2.0; versões atualizadas em 03/12/2026, depois das atualizações do Dependabot).
 - Dado os 13 módulos (`compartilhado` e os 12 de negócio, incluindo o `painel`, criado na HU26), quando o `ModularidadeTest` executa `ApplicationModules.verify()`, então todos são detectados e não há ciclos nem acesso a pacotes internos de outro módulo.
 - Dado as regras de camadas do ADR de verificação de arquitetura, quando o teste ArchUnit executa, então o domínio não depende de adaptadores e controllers existem apenas em `adaptador.entrada.web`.
 
@@ -82,11 +82,11 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Dado um token já encerrado ou ausente, quando tento sair, então recebo `401`.
 
 **HU08 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; aprovados em 23/11/2026)*
-- Dado que tenho `USUARIO_GERENCIAR`, quando cadastro um usuário com nome, e-mail, senha inicial e um grupo do meu escritório, então ele é criado ativo, nunca como proprietário, e já consegue entrar.
+- Dado que tenho `USUARIO_CRIAR` (até a V29, `USUARIO_GERENCIAR`), quando cadastro um usuário com nome, e-mail, senha inicial e um grupo do meu escritório, então ele é criado ativo, nunca como proprietário, e já consegue entrar.
 - Dado que o plano está no limite de usuários ativos (Free: 2, RN09), quando tento cadastrar ou reativar um usuário, então recebo erro e nada muda.
 - Dado um usuário, quando edito nome ou e-mail, então os dados mudam e o login passa a ser o e-mail novo; e-mail já usado → `409`.
 - Dado um usuário ativo, quando o desativo, então ele não entra mais, os tokens que ele já tinha deixam de valer na hora, e os registros dele permanecem (RN08). Quando o reativo, ele volta a entrar. O proprietário não pode ser desativado.
-- Sem `USUARIO_GERENCIAR` → `403`; usuário de outro escritório → `404`.
+- Sem a permissão da ação (`USUARIO_CRIAR`, `USUARIO_EDITAR` ou `USUARIO_DESATIVAR`; antes, `USUARIO_GERENCIAR`) → `403`; usuário de outro escritório → `404`.
 
 ### EP03 – Autorização
 
@@ -100,13 +100,13 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Dado que sou o proprietário, quando crio um grupo com nome e permissões do catálogo, então ele passa a existir no meu escritório e quem for colocado nele recebe essas permissões ao entrar; nome repetido no escritório (sem diferenciar maiúsculas) → `409`; permissão fora do catálogo → `400`.
 - Dado um grupo padrão ou personalizado, quando substituo as suas permissões, então os usuários do grupo recebem as novas no próximo login; o grupo Proprietário mantém todas as permissões (`422`). Grupos padrão e personalizados podem ser renomeados, menos o Proprietário (`422`).
 - Dado um grupo padrão ou personalizado sem usuários, quando o excluo, então ele deixa de existir; grupo com usuários, inclusive desativados, não é excluído (`422`, RN07), e o Proprietário nunca é excluído (`422`).
-- Usuário que não é o proprietário, mesmo com todas as permissões, recebe `403` ao gerenciar grupos (RN04, RN05); grupo de outro escritório → `404`.
+- Gerenciar grupos exige `USUARIO_PERMISSOES_CONFIGURAR` (até 16/12/2026, só o proprietário); sem ela, `403`, mesmo com todas as outras (RN05). Quem a tem sem ser o proprietário só dá ou tira permissões que tem (`403`). Grupo de outro escritório → `404`.
 
-**HU10 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 26/11/2026: troca com `USUARIO_GERENCIAR`, efeito no próximo login e grupo Proprietário reservado ao dono)*
+**HU10 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 26/11/2026: troca com `USUARIO_GERENCIAR`, efeito no próximo login e grupo Proprietário reservado ao dono; desde a V30, a troca tem a permissão própria `USUARIO_GRUPO_TROCAR`)*
 - Dado um usuário do meu escritório, quando o coloco em outro grupo, então ele recebe as permissões desse grupo a partir do próximo login. Escolher o grupo atual não é erro.
 - Grupo que não é do escritório, ou ausente → `400`; usuário de outro escritório → `404`.
 - O grupo Proprietário é reservado ao dono: o proprietário não sai dele, e nenhum outro usuário entra nele, nem na troca nem no cadastro (`422`).
-- Quem tem `USUARIO_GERENCIAR` troca o grupo dos outros, mas não o próprio (`422`); sem a permissão → `403`.
+- Quem tem `USUARIO_GRUPO_TROCAR` troca o grupo dos outros, mas não o próprio (`422`); sem a permissão → `403`.
 
 **HU11 – Critérios de aceitação** *(detalhados na implementação, 28/11/2026: toda rota declara a sua regra, cobrada por teste de arquitetura; ver o plano da HU11)*
 - Usuário com a permissão → ação permitida.
@@ -278,8 +278,8 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - O dashboard ganha o bloco `agenda`: prazos pendentes vencidos e dos próximos 7 dias e audiências agendadas dos próximos 7 dias (com as 5 primeiras), só dos processos ativos.
 - Processo de outro escritório → `404`; excluir o processo leva prazos e audiências. Cada mudança fica na auditoria do processo.
 
-**HU28 – Critérios de aceitação** *(escritos na implementação; decisões do autor em 01/12/2026: fila da equipe, permissão nova `EQUIPE_GERENCIAR` e sem trava de plano)*
-- Com `EQUIPE_GERENCIAR` (nos grupos padrão, Proprietário e Gerente), crio, renomeio e excluo equipes e defino os membros (o conjunto inteiro). O nome é único no escritório sem diferenciar maiúsculas (`409`); membro novo é usuário ativo do escritório (`422`), e quem já era membro continua, mesmo desativado.
+**HU28 – Critérios de aceitação** *(escritos na implementação; decisões do autor em 01/12/2026: fila da equipe, permissão nova `EQUIPE_GERENCIAR` e sem trava de plano; desde as V29/V30, uma permissão por ação)*
+- Com `EQUIPE_CRIAR`, `EQUIPE_EDITAR`, `EQUIPE_EXCLUIR` e `EQUIPE_MEMBROS_DEFINIR` (nos grupos padrão, Proprietário e Gerente), crio, renomeio e excluo equipes e defino os membros (o conjunto inteiro). O nome é único no escritório sem diferenciar maiúsculas (`409`); membro novo é usuário ativo do escritório (`422`), e quem já era membro continua, mesmo desativado.
 - Com `ATIVIDADE_VISUALIZAR`, vejo as equipes e os membros.
 - Com `ATIVIDADE_DELEGAR`, delego uma atividade a uma equipe: ela vai para a fila da equipe, sem responsável. Também posso delegar a um membro dentro da equipe (`422` se não for membro) ou só a um usuário, e então a atividade sai da equipe. Equipe inexistente, de outro escritório ou sem membro ativo → `422`.
 - Um membro assume a atividade da fila sem precisar de `ATIVIDADE_DELEGAR` e passa a ser o responsável; a atividade continua na equipe. Quem não é membro → `403`; atividade fora de equipe ou já assumida → `422`.
@@ -295,7 +295,7 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 - Atividade de outro escritório → `404` nos comentários e no histórico; comentário de outra atividade → `404`.
 
 **HU30 – Critérios de aceitação** *(escritos na implementação; decisões do autor em 02/12/2026: vale no próximo login e exceção redundante aceita e guardada)*
-- Só o proprietário concede e revoga permissões individuais de um usuário (`403` para os demais, mesmo com todas as permissões do catálogo). Informo as concedidas e as revogadas, cada uma o conjunto inteiro (`[]` limpa).
+- Quem tem `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário) concede e revoga permissões individuais de um usuário, só as que tem (`403`) e nunca as próprias (`422`); sem ela, `403`. Informo as concedidas e as revogadas, cada uma o conjunto inteiro (`[]` limpa).
 - Permissões efetivas = as do grupo + as concedidas − as revogadas (RN06). A permissão revogada responde `403` mesmo com o grupo permitindo (CT24); a concedida libera a rota.
 - A mudança vale no próximo login do usuário (até 15 minutos com o token atual), como a troca de grupo.
 - Concedida que o grupo já dá ou revogada que ele não dá é aceita e guardada, e continua valendo se o grupo mudar. A mesma permissão nas duas listas, permissão desconhecida ou lista ausente → `400`.

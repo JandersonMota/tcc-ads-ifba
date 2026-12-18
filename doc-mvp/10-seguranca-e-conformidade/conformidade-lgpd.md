@@ -1,6 +1,6 @@
 # Conformidade: LGPD e Sigilo Profissional
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 > ⚠️ Este documento é um levantamento técnico inicial e **não substitui análise jurídica**. Antes de uso comercial, deve ser revisado por profissional especializado em proteção de dados.
 
@@ -28,7 +28,7 @@
 | Processuais | Número CNJ, partes, movimentações, assunto | Clientes, partes | Pode conter dados sensíveis (ex.: saúde em ações trabalhistas/previdenciárias) |
 | Financeiros | Honorários, pagamentos, contas | Clientes | Não, mas confidenciais |
 | Acesso | E-mail, hash de senha, logs, auditoria | Usuários | Não |
-| Documentos | Petições, contratos, provas *(desejável)* | Clientes, partes | Podem conter dados sensíveis |
+| Documentos | Petições, contratos, provas (HU33: anexados a cliente, processo, atividade ou contrato) | Clientes, partes | Podem conter dados sensíveis |
 
 ## 4. Bases legais (referência)
 
@@ -49,7 +49,8 @@ A definição final da base legal é responsabilidade de cada escritório (contr
 | Necessidade / minimização | Poucos campos obrigatórios; sem coleta de dados não usados |
 | Responsabilização e prestação de contas | Auditoria imutável |
 | Acesso e portabilidade (art. 18) | Exportação dos dados do escritório (`portabilidade`) |
-| Eliminação (art. 18) | Exclusão de registros e do escritório pelo proprietário |
+| Eliminação (art. 18) | Exclusão de registros (clientes, processos etc., que levam os documentos junto). A exclusão do escritório inteiro ainda não está implementada: hoje é feita pela operação ([Runbook](../08-implantacao-e-operacao/runbook-de-operacao.md#5-atendimento-de-solicitações-de-dados)) |
+| Retenção limitada | Tokens revogados apagados ao expirar, notificações lidas apagadas após 90 dias, pacotes de backup/exportação apagados após 7 dias; a auditoria não é apagada |
 | Confidencialidade (sigilo profissional) | Dados de um escritório inacessíveis a outros e à equipe da plataforma sem necessidade |
 
 ## 6. Incidentes de segurança
@@ -72,5 +73,5 @@ A definição final da base legal é responsabilidade de cada escritório (contr
 - [ ] Contrato de operador (DPA) com os escritórios.
 - [ ] Nomeação do encarregado (DPO).
 - [ ] Política de retenção e descarte de dados após cancelamento.
-- [ ] Localização dos dados e subprocessadores (hospedagem, e-mail, storage).
+- [ ] Localização dos dados e subprocessadores (hospedagem, storage S3, se usado; o MVP não envia e-mail).
 - [ ] Registro das operações de tratamento (art. 37).

@@ -1,6 +1,6 @@
 # Documento de Requisitos (Especificação do MVP)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 > **Fontes:** [`README.md`](../../README.md) (seção Escopo)
 
 ## 1. Convenções
@@ -17,14 +17,14 @@
 |---|---|---|---|
 | RF01 | Cadastrar escritório, criando o tenant e o usuário **Proprietário** | Obrigatória | README |
 | RF02 | Autenticar usuário com e-mail e senha, emitindo token JWT com o `tenant_id` | Obrigatória | README |
-| RF03 | Encerrar sessão (logout) | Obrigatória | Proposta |
-| RF04 | Gerenciar usuários do escritório (criar, editar, desativar) | Obrigatória | README |
+| RF03 | Encerrar sessão (logout) e renovar o token enquanto o usuário usa o sistema, até 12 horas desde o login (ADR-018) | Obrigatória | Proposta |
+| RF04 | Gerenciar usuários do escritório (criar, editar, trocar o grupo, desativar e reativar; usuário não é excluído) | Obrigatória | README |
 | RF05 | Gerenciar grupos: padrão (Proprietário, Gerente, Advogado, Estagiário, Usuário) e personalizados | Obrigatória | README |
-| RF06 | Configurar permissões de cada grupo | Obrigatória | README |
-| RF07 | Conceder ou revogar permissões individualmente por usuário | Desejável | Proposta |
+| RF06 | Configurar permissões de cada grupo (pelo proprietário ou por quem ele delegar com `USUARIO_PERMISSOES_CONFIGURAR`) | Obrigatória | README |
+| RF07 | Conceder ou revogar permissões individualmente por usuário (implementado na HU30) | Desejável | Proposta |
 | RF08 | Verificar permissão em toda operação de negócio | Obrigatória | README |
 | RF09 | Isolar dados entre escritórios (aplicação + RLS) | Obrigatória | README |
-| RF10 | Registrar auditoria das operações relevantes e permitir consulta ao proprietário | Obrigatória | README |
+| RF10 | Registrar auditoria das operações relevantes e permitir a consulta (`AUDITORIA_VISUALIZAR`, por padrão só do proprietário) | Obrigatória | README |
 
 ### 2.2 Gestão jurídica
 
@@ -94,7 +94,7 @@
 | RNF11 | Desempenho | Operações de CRUD com resposta < 1 s (p95) no volume de dados de demonstração | Proposta |
 | RNF12 | Compatibilidade | Funcionar nas versões atuais de Chrome, Firefox e Edge | Proposta |
 | RNF13 | Conformidade | Tratamento de dados pessoais conforme a LGPD (ver [Conformidade LGPD](../10-seguranca-e-conformidade/conformidade-lgpd.md)) | Proposta |
-| RNF14 | Tecnologia | Java 25 (LTS), Maven 3.10.2, Spring Boot, PostgreSQL 18 | README |
+| RNF14 | Tecnologia | Java 25 (LTS), Maven 3.10.3, Spring Boot 4.2, PostgreSQL 18; frontend Angular 22 | README |
 
 ## 4. Restrições
 

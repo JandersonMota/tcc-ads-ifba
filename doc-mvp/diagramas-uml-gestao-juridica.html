@@ -480,13 +480,21 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         ATIVIDADE_EDITAR
         ATIVIDADE_EXCLUIR
         ATIVIDADE_DELEGAR
+        EQUIPE_CRIAR
+        EQUIPE_EDITAR
+        EQUIPE_EXCLUIR
+        EQUIPE_MEMBROS_DEFINIR
         FINANCEIRO_VISUALIZAR
         FINANCEIRO_CRIAR
         FINANCEIRO_EDITAR
         FINANCEIRO_EXCLUIR
         FINANCEIRO_PAGAMENTO_REGISTRAR
         USUARIO_VISUALIZAR
-        USUARIO_GERENCIAR
+        USUARIO_CRIAR
+        USUARIO_EDITAR
+        USUARIO_GRUPO_TROCAR
+        USUARIO_DESATIVAR
+        USUARIO_PERMISSOES_CONFIGURAR
         DASHBOARD_VISUALIZAR
         AUDITORIA_VISUALIZAR
     }
@@ -829,7 +837,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +JSON dadosAlterados
     }
     class AuditoriaListener {
-        &lt;&lt;@ApplicationModuleListener&gt;&gt;
+        &lt;&lt;@Async @TransactionalEventListener&gt;&gt;
         +aoOcorrerEvento(EventoDominio evento) void
     }
     class Notificacao {
@@ -841,7 +849,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         +marcarComoLida() void
     }
     class NotificacaoListener {
-        &lt;&lt;@ApplicationModuleListener&gt;&gt;
+        &lt;&lt;@Async @TransactionalEventListener&gt;&gt;
         +aoDelegarAtividade(AtividadeDelegadaEvent evento) void
     }
     class Documento {
@@ -1099,7 +1107,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     (a definir)"]
         subgraph docker["«ambiente de execução» Docker"]
             spa["«contêiner»&lt;br/&gt;Aplicação web (SPA)&lt;br/&gt;framework a definir"]
-            app["«contêiner»&lt;br/&gt;Backend Spring Boot 4.1.2&lt;br/&gt;Java 25 · Spring Modulith 2.1"]
+            app["«contêiner»&lt;br/&gt;Backend Spring Boot 4.2.0&lt;br/&gt;Java 25 · Spring Modulith 2.2"]
             db[("«contêiner»&lt;br/&gt;PostgreSQL&lt;br/&gt;schema compartilhado + RLS&lt;br/&gt;Flyway · event_publication")]
         end
     end

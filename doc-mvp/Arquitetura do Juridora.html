@@ -171,7 +171,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <!-- Backend -->
     <rect class="frame" x="20" y="300" width="880" height="462" rx="12"/>
     <text class="t-title" x="40" y="329">Back-end · monólito modular</text>
-    <text class="t-desc" x="880" y="329" text-anchor="end">Java 25 · Spring Boot 4.1.2 · Spring Modulith 2.1.1 · DDD + Hexagonal</text>
+    <text class="t-desc" x="880" y="329" text-anchor="end">Java 25 · Spring Boot 4.2.0 · Spring Modulith 2.2.0 · DDD + Hexagonal</text>
 
     <text class="t-label" x="40" y="353">PIPELINE DE CADA REQUISIÇÃO</text>
     <g>
@@ -208,7 +208,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <rect class="box" x="305" y="462" width="216" height="42" rx="6"/>
     <text class="t-name" x="317" y="480">cliente</text><text class="t-desc" x="317" y="495">pessoas físicas e jurídicas</text>
     <rect class="ddd" x="305" y="510" width="216" height="42" rx="6"/>
-    <text class="t-name" x="317" y="528">processo</text><text class="t-desc" x="317" y="543">partes, movimentações, prazos</text>
+    <text class="t-name" x="317" y="528">processo</text><text class="t-desc" x="317" y="543">movimentações, prazos, audiências</text>
     <rect class="box" x="305" y="558" width="216" height="42" rx="6"/>
     <text class="t-name" x="317" y="576">documento</text><text class="t-desc" x="317" y="591">arquivos vinculados</text>
 
@@ -234,7 +234,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <line class="wire evtw" x1="626" y1="610" x2="626" y2="631" marker-end="url(#are)"/>
     <line class="wire evtw" x1="799" y1="610" x2="799" y2="631" marker-end="url(#are)"/>
     <rect class="evt" x="40" y="632" width="840" height="34" rx="17"/>
-    <text class="t-evt" x="460" y="653" text-anchor="middle">Eventos de domínio · Event Publication Registry · @ApplicationModuleListener</text>
+    <text class="t-evt" x="460" y="653" text-anchor="middle">Eventos de domínio · Event Publication Registry · @TransactionalEventListener</text>
     <line class="wire evtw" x1="140" y1="666" x2="140" y2="689" marker-end="url(#are)"/>
     <line class="wire evtw" x1="353" y1="666" x2="353" y2="689" marker-end="url(#are)"/>
 
@@ -244,16 +244,16 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <rect class="box" x="253" y="690" width="200" height="50" rx="6"/>
     <text class="t-name" x="265" y="711">auditoria</text><text class="t-desc" x="265" y="728">registro imutável (só inserção)</text>
     <rect class="box" x="466" y="690" width="200" height="50" rx="6"/>
-    <text class="t-name" x="478" y="711">portabilidade</text><text class="t-desc" x="478" y="728">backup via API pública</text>
+    <text class="t-name" x="478" y="711">portabilidade</text><text class="t-desc" x="478" y="728">exportação por módulo</text>
     <rect class="box" x="679" y="690" width="201" height="50" rx="6"/>
-    <text class="t-name" x="691" y="711">compartilhado</text><text class="t-desc" x="691" y="728">TenantContext, exceções, base</text>
+    <text class="t-name" x="691" y="711">compartilhado</text><text class="t-desc" x="691" y="728">tenant, segurança, arquivos</text>
 
     <!-- Externos -->
     <text class="t-label" x="940" y="452">SERVIÇOS EXTERNOS</text>
     <rect class="box" x="940" y="462" width="240" height="50" rx="6"/>
-    <text class="t-grp" x="954" y="483">E-mail</text><text class="t-desc" x="954" y="500">SMTP/API · usado por notificacao</text>
+    <text class="t-grp" x="954" y="483">E-mail</text><text class="t-desc" x="954" y="500">fora do MVP (avisos só no sistema)</text>
     <rect class="box" x="940" y="530" width="240" height="50" rx="6"/>
-    <text class="t-grp" x="954" y="551">Storage de arquivos</text><text class="t-desc" x="954" y="568">usado por documento</text>
+    <text class="t-grp" x="954" y="551">Storage de arquivos</text><text class="t-desc" x="954" y="568">disco ou S3 · documento, portabilidade</text>
     <rect class="ext" x="940" y="598" width="240" height="50" rx="6"/>
     <text class="t-grp" x="954" y="619">APIs dos tribunais</text><text class="t-desc" x="954" y="636">fora do MVP</text>
     <line class="wire" x1="900" y1="487" x2="938" y2="487" marker-end="url(#ar)"/>
@@ -277,7 +277,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <!-- Docker -->
     <rect class="ext" x="940" y="800" width="240" height="84" rx="10"/>
     <text class="t-grp" x="954" y="828">Docker Compose</text>
-    <text class="t-desc" x="954" y="848">front-end + back-end + banco</text>
+    <text class="t-desc" x="954" y="848">banco + API (--profile api)</text>
     <text class="t-desc" x="954" y="865">demonstração local</text>
   </svg>
   </div>

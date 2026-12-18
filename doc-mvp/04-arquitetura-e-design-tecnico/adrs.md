@@ -1,6 +1,6 @@
 # Registros de Decisão de Arquitetura (ADRs)
 
-> **Escopo:** MVP (TCC) · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Atualizado em:** 17/12/2026
 
 Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
 
@@ -49,6 +49,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 **Consequências:** (+) o banco impede acesso cruzado mesmo sem `WHERE tenant_id`. (−) toda transação precisa definir o tenant; consumidores de eventos também; testes precisam de PostgreSQL real.
 
+**Complemento (V31, 17/12/2026):** a verificação de chave estrangeira do PostgreSQL ignora o RLS, então uma chave só por `(id)` aceitava que a linha de um escritório apontasse para a de outro, se a aplicação deixasse passar o UUID. As chaves estrangeiras internas dos módulos passaram a `(tenant_id, x_id) REFERENCES pai (tenant_id, id)`, com `UNIQUE (tenant_id, id)` no pai. A tabela `escritorio`, que é o próprio tenant, ganhou RLS por `id = app.tenant_id`, e a aplicação não a exclui. Testado em `IntegridadePorTenantIT`.
+
 ---
 
 <a id="adr-004"></a>
@@ -67,9 +69,11 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-005 – Comunicação entre módulos: API pública + eventos
 **Status:** Aceita
 
-**Decisão:** chamada síncrona pela API pública (interface no pacote raiz do módulo) quando a resposta é necessária; eventos de domínio para efeitos colaterais, com `@ApplicationModuleListener` e **Event Publication Registry** do Spring Modulith. Módulos não acessam tabelas uns dos outros.
+**Decisão:** chamada síncrona pela API pública (interface no pacote raiz do módulo) quando a resposta é necessária; eventos de domínio para efeitos colaterais, com listeners `@Async` + `@TransactionalEventListener` (depois do commit) e **Event Publication Registry** do Spring Modulith. Módulos não acessam tabelas uns dos outros.
 
 **Consequências:** (+) baixo acoplamento; eventos não se perdem. (−) consistência eventual nos efeitos colaterais; eventos precisam carregar `tenantId`.
+
+**Implementação:** o `@ApplicationModuleListener` não é usado em listeners que acessam dados, porque abre a transação antes do método, quando o tenant ainda não foi definido (ADR-012). O listener define o tenant a partir do evento (`TenantContext.executarComo`) e chama um caso de uso `@Transactional`. A publicação entregue é apagada (`completion-mode: delete`); as pendentes são reentregues ao reiniciar.
 
 ---
 
@@ -119,7 +123,7 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-009 – DDD pragmático
 **Status:** Aceita
 
-**Decisão:** DDD tático completo em `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro`; estrutura simplificada em `cliente`, categorias, `identidade`, `documento`, `notificacao`, `auditoria`, `portabilidade`.
+**Decisão:** DDD tático completo em `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro`; estrutura simplificada em `cliente`, `identidade`, `documento`, `notificacao`, `auditoria`, `portabilidade` e `painel` (dashboard, só leitura, sem domínio nem tabelas). As categorias e os centros de custo (HU31) ficaram como agregados do `financeiro`.
 
 **Consequências:** (+) esforço concentrado onde há regras ricas. (−) dois padrões de estrutura no projeto.
 
@@ -130,9 +134,9 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 ## ADR-010 – Stack Java 25 + Maven + Spring Boot + PostgreSQL
 **Status:** Aceita
 
-**Decisão:** Java 25 (LTS), Maven 3.10.2 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.2.0, Spring Data JPA, Spring Modulith 2.2.0, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr com o Spring Boot 4.1.2 e atualizado em 27/11/2026 pelos PRs do Dependabot (Spring Boot 4.2.0, Spring Modulith 2.2.0, SpringDoc 3.2.1, Maven 3.10.2); as versões de Hibernate (7.4), Spring Security (7.2), Flyway (12.11), JUnit (6.1) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.2.0. Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
+**Decisão:** Java 25 (LTS), Maven 3.10.3 (com Maven Wrapper), IntelliJ IDEA, Spring Boot 4.2.0, Spring Data JPA, Spring Modulith 2.2.0, Spring Security (OAuth2 Resource Server para validar o JWT), Spring Boot Actuator, PostgreSQL 18, Flyway, Docker, JUnit, Testcontainers. O projeto foi gerado pelo Spring Initializr com o Spring Boot 4.1.2 e atualizado em 27/11/2026 pelos PRs do Dependabot (Spring Boot 4.2.0, Spring Modulith 2.2.0, SpringDoc 3.2.1, Maven 3.10.2; Maven 3.10.3 em 17/12/2026); as versões de Hibernate (7.4), Spring Security (7.2), Flyway (12.11), JUnit (6.1) e Testcontainers (2.0) são as gerenciadas pelo Spring Boot 4.2.0. Depois, também pelo Dependabot: Maven 3.10.3 e AWS SDK 2.60.4 (17/12/2026). Banco em memória (H2) não é usado: o RLS (ADR-003) só é testado de verdade no PostgreSQL, via Testcontainers.
 
-**Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (SpringDoc) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente. O ArchUnit não é declarado: vem pelo Spring Modulith, que o usa também em tempo de execução. Declará-lo com escopo `test` impediria a aplicação de subir.
+**Consequências:** (+) ecossistema maduro e alinhado ao curso; (+) versões compatíveis entre si garantidas pelo Spring Boot. (−) bibliotecas fora do Spring Boot (SpringDoc, AWS SDK) têm versão declarada no `pom.xml` e precisam ser atualizadas manualmente. O ArchUnit não é declarado: vem pelo Spring Modulith, que o usa também em tempo de execução. Declará-lo com escopo `test` impediria a aplicação de subir.
 
 ---
 
@@ -144,6 +148,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 **Contexto:** a [Especificação da API](especificacao-da-api.md) define convenções e o mapa de endpoints, mas a especificação definitiva precisa acompanhar o código, servir ao frontend e permitir testar a API na demonstração.
 
 **Decisão:** gerar a especificação OpenAPI 3 a partir dos controllers com **SpringDoc OpenAPI 3.2.1** (`springdoc-openapi-starter-webmvc-ui`), com Swagger UI configurado para autenticação Bearer (JWT). As rotas `/v3/api-docs/**` e `/swagger-ui/**` ficam liberadas nos perfis `local` e `demo` e desativadas em produção (`springdoc.api-docs.enabled=false`).
+
+**Situação (17/12/2026):** a documentação vem desligada por padrão (`springdoc.api-docs.enabled` e `springdoc.swagger-ui.enabled` como `false` no `application.yaml`): sem perfil, como em produção, as rotas respondem 404. O perfil `local` e os testes (`src/test/resources/config/application.yaml`, que vale também no `./mvnw spring-boot:test-run`) a ligam; o `DocumentacaoApiForaDeProducaoTest` confere. O perfil `demo` não existe: a demonstração usa o `local`. A especificação também gera o cliente TypeScript do frontend (ng-openapi-gen): `operationId` legível, todo campo de resposta obrigatório e os anuláveis com `@Nullable`, `201`/`202` nas criações (`DocumentacaoApiIT`).
 
 **Consequências:** (+) documentação sempre igual ao código; (+) facilita a integração com o frontend e a apresentação à banca. (−) exposição indevida da API se a configuração de produção não for aplicada.
 
@@ -319,6 +325,6 @@ Assim, desativar um usuário derruba na hora os tokens que ele já tinha, e reat
 
 | Tema | Opções | Responsável |
 |---|---|---|
-| Framework do frontend | *a levantar* | Autor |
-| Formato do backup/exportação | JSON / CSV em ZIP | Autor |
-| Hospedagem da demonstração | *a levantar* | Autor |
+| Hospedagem da demonstração | *a levantar* (a imagem Docker da API já existe) | Autor |
+
+Decididas depois: frontend em **Angular 22** em repositório próprio (04/12/2026) e backup/exportação em **ZIP** com JSON ou CSV (HU35, ADR-006).

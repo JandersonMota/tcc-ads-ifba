@@ -1,6 +1,6 @@
 # Plano de Testes
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 27/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ## 1. Objetivo
 
@@ -25,6 +25,12 @@ As versões das ferramentas são as gerenciadas pelo Spring Boot 4.2.0. O projet
 - `TestcontainersConfiguration`: contêiner PostgreSQL que roda o mesmo script de usuários do ambiente local. O Flyway conecta como `app_owner` e a aplicação como `app_user`, sem `BYPASSRLS` (§5).
 - `ModularidadeTest` (`ApplicationModules.verify()` + documentação dos módulos) e `CamadasTest` (ArchUnit).
 - `IsolamentoMultiTenantIT` (HU03): as duas camadas de isolamento, cada uma também sozinha, mais os cenários sem tenant e de tenant vazando entre transações.
+- `RlsTodaTabelaNegocioIT`: toda tabela com `tenant_id` tem RLS `ENABLE` + `FORCE` e política; `IntegridadePorTenantIT` (V31): chave estrangeira para a linha de outro escritório é recusada, e o escritório só vê a própria linha.
+- `ControleDeAcessoTest` (arquitetura: todo endpoint com regra) e `ControleDeAcessoIT` (todas as rotas protegidas, sem a permissão → `403`).
+- `DocumentacaoApiIT` e `NomesDosEsquemasTest`: a especificação OpenAPI que gera o cliente TypeScript do frontend.
+- Um `*IT` por funcionalidade (clientes, processos, atividades, financeiro, documentos, notificações, portabilidade etc.), com o apoio do `ApoioApi`.
+
+Em 17/12/2026: 57 classes `*Test` e 46 `*IT`, com cerca de 370 testes, e 97% das instruções cobertas no relatório do JaCoCo.
 
 Testes de integração usam o sufixo `*IT` e são executados pelo Failsafe na fase `verify`. Os unitários usam `*Test` e são executados pelo Surefire. As duas suítes rodam no `./mvnw verify` e no CI. A imagem do PostgreSQL é fixada em `postgres:18`, a mesma usada no ambiente local, em vez de `postgres:latest`, para que os testes sejam reprodutíveis.
 

@@ -1,6 +1,6 @@
 # Documento de Arquitetura de Software
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 21/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 > **Fontes:** [`README.md`](../../README.md) (seção Arquitetura)
 
 Este documento organiza a arquitetura no modelo **C4** (contexto, contêineres, componentes). As decisões e suas justificativas estão nos [ADRs](adrs.md).
@@ -23,7 +23,7 @@ Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividade
               │ HTTPS (navegador)
               ▼
    ┌──────────────────────┐        ┌───────────────────┐
-   │ Sistema de Gestão     │──────► │ Serviço de e-mail │ (desejável no MVP)
+   │ Sistema de Gestão     │──────► │ Serviço de e-mail │ (fora do MVP: notificações só no sistema, HU34)
    │ Jurídica SaaS         │        └───────────────────┘
    │                       │        ┌───────────────────┐
    │                       │──────► │ Storage de arquivos│ (HU33: disco ou S3, ADR-017)
@@ -44,7 +44,7 @@ Os diagramas UML (casos de uso, pacotes, classes, estados, sequência, atividade
 ```
 SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► PostgreSQL
                           │
-                          ├──► E-mail (SMTP/API)
+                          ├──► E-mail (futuro; porta reservada em notificacao)
                           ├──► Storage
                           └──► APIs judiciais (futuro)
 ```
@@ -53,28 +53,28 @@ SPA ──HTTPS/JSON──► Backend (monólito modular) ──JDBC──► Po
 
 | Módulo | Responsabilidade | Abordagem | Depende de |
 |---|---|---|---|
-| `compartilhado` | Tipos base, exceções, `TenantContext`, infraestrutura comum | — | — |
+| `compartilhado` | Tipos base, exceções, `TenantContext`, segurança (JWT, `TenantDoTokenFiltro`), armazenamento de arquivos (disco ou S3) e contrato de exportação | — | — |
 | `identidade` | Cadastro, login, emissão de JWT | Simplificada | `escritorio`, `autorizacao` |
 | `escritorio` | Escritórios | DDD completo | — |
-| `autorizacao` | Grupos, permissões, permissões efetivas | DDD completo | `identidade` (IDs) |
-| `cliente` | Clientes | Simplificada | — |
-| `processo` | Processos, partes, movimentações, prazos, audiências | DDD completo | `cliente` (API pública) |
-| `atividade` | Atividades, delegação, equipes, comentários | DDD completo | `cliente`, `processo` (API pública) |
-| `financeiro` | Honorários, receitas, despesas, contas, pagamentos | DDD completo | `cliente`, `processo` (API pública) |
+| `autorizacao` | Grupos, permissões, permissões efetivas e individuais | DDD completo | — (declara a porta `MembrosDoGrupo`, implementada pela `identidade`: nunca depende dela) |
+| `cliente` | Clientes | Simplificada | `escritorio` (limites do plano) |
+| `processo` | Processos, partes, movimentações, prazos, audiências | DDD completo | `cliente`, `escritorio`, `identidade` (API pública) |
+| `atividade` | Atividades, delegação, equipes, comentários | DDD completo | `cliente`, `processo`, `identidade` (API pública) |
+| `financeiro` | Honorários, contratos, contas, parcelamentos, pagamentos, receitas, despesas, categorias, centros de custo e relatórios | DDD completo | `cliente`, `processo` (API pública) |
 | `documento` | Documentos anexados a cliente, processo, atividade e contrato (HU33); conteúdo em disco ou S3 | Simplificada | `cliente`, `processo`, `atividade`, `financeiro`, `escritorio` (API pública) |
 | `notificacao` | Central de notificações no sistema (HU34): atividade delegada ou na fila da equipe, comentada, prazo e audiência atribuídos e audiência redesignada | Simplificada | Eventos de `atividade` e `processo`; `atividade`, `processo` e `identidade` (API pública) |
-| `auditoria` | `registro_auditoria` | Simplificada | Eventos |
+| `auditoria` | `registro_auditoria` e o histórico da atividade (HU29) | Simplificada | Eventos de todos os módulos; `atividade` (API pública, para o histórico) |
 | `portabilidade` | Backup e exportação do escritório (HU35): pacote ZIP gerado em segundo plano, guardado 7 dias no armazenamento de arquivos | Simplificada | `FonteDeExportacao` (contrato no `compartilhado`) implementada por cada módulo, sem depender deles; armazenamento de arquivos do `compartilhado` |
 | `painel` | Dashboard com indicadores (HU26), só leitura e sem tabelas | Simplificada, sem domínio | `cliente`, `processo`, `atividade`, `financeiro` (API pública) |
 
-Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.juridora` (um subpacote por módulo).
+Dependências conferidas pelos imports do código em 17/12/2026; o `ModularidadeTest` (`ApplicationModules.verify()`) reprova ciclos e acessos a tipos internos. Estrutura de pacotes, fluxo hexagonal e exemplos de código: [README do repositório](../../README.md). Código: repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), pacote raiz `br.com.juridora` (um subpacote por módulo).
 
 ## 5. Pipeline de uma requisição
 
 ```
 Requisição HTTPS
    ↓ Spring Security valida o JWT (autenticação)
-   ↓ TenantContext lê o tenant_id do token
+   ↓ TenantDoTokenFiltro lê tenant_id e sub do token, recusa sessão encerrada (SessoesAtivas) e define o TenantContext
    ↓ @PreAuthorize verifica a permissão (autorização)
    ↓ Controller (adaptador/entrada/web) → caso de uso (aplicacao)
    ↓ Início da transação: set_config('app.tenant_id', …)
@@ -95,7 +95,7 @@ Requisição HTTPS
 | Backup/Exportação | Módulo `portabilidade` | [ADR-006](adrs.md#adr-006) |
 | Armazenamento de arquivos | Porta `ArmazenamentoDeArquivos` com adaptadores de disco e S3 (HU33) | [ADR-017](adrs.md#adr-017) |
 | Erros da API | Problem Details (RFC 9457) | [Especificação da API](especificacao-da-api.md) |
-| Observabilidade | Logs estruturados com `tenant_id` e `user_id`; Spring Boot Actuator | [Runbook](../08-implantacao-e-operacao/runbook-de-operacao.md) |
+| Observabilidade | Spring Boot Actuator (só `health` público) e Spring Modulith observability; logs estruturados com `tenant_id` e `user_id` ainda não implementados | [Runbook](../08-implantacao-e-operacao/runbook-de-operacao.md) |
 
 ## 7. Atributos de qualidade e como são atendidos
 
@@ -110,7 +110,8 @@ Requisição HTTPS
 ## 8. Pendências técnicas
 
 - [x] Versão do Spring Boot: **4.2.0** (projeto gerado pelo Spring Initializr com a 4.1.2 e atualizado em 27/11/2026).
-- [ ] Framework do frontend.
+- [x] Framework do frontend: **Angular 22** + Angular Material, em repositório próprio (decisão do autor em 04/12/2026).
 - [x] Emissor do JWT: **próprio**, com `JwtEncoder` e RS256 ([ADR-014](adrs.md#adr-014)).
-- [ ] Formato do arquivo de backup/exportação.
-- [ ] Provedor de hospedagem da demonstração.
+- [x] Formato do backup/exportação: **ZIP** com `manifesto.json`; backup em JSON com os arquivos dos documentos, exportação em CSV ou JSON (HU35).
+- [ ] Provedor de hospedagem da demonstração (a imagem Docker da API já existe: `Dockerfile` e `--profile api` no Docker Compose).
+- [ ] Logs estruturados com `tenant_id` e `user_id`.

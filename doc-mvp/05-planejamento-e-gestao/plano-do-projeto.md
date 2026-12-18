@@ -1,6 +1,6 @@
 # Plano do Projeto (MVP – TCC)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ## 1. Identificação
 
@@ -60,7 +60,7 @@ O frontend de cada funcionalidade é desenvolvido na mesma fase do backend corre
 | Recurso | Descrição |
 |---|---|
 | Pessoas | Autor (Janderson de Jesus Teixeira Mota: desenvolvimento e documentação); orientador (Professor João Manoel Andrade Moreira) |
-| Ferramentas | Java 25, Maven 3.10.2, IntelliJ IDEA, Docker, PostgreSQL 18, Git/GitHub |
+| Ferramentas | Java 25, Maven 3.10.3, IntelliJ IDEA, Docker, PostgreSQL 18, Angular 22, Git/GitHub |
 | Custos | Hospedagem da demonstração *(a definir; preferir plano gratuito ou execução local)* |
 
 ## 7. Comunicação e acompanhamento

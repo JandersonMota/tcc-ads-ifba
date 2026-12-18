@@ -1,6 +1,6 @@
 # Manual do Usuário
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (será completado com capturas de tela após a implementação) · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (será completado com capturas de tela após a implementação) · **Atualizado em:** 17/12/2026
 
 ## 1. Primeiros passos
 
@@ -9,17 +9,22 @@
 2. Informe o **nome do escritório**, **seu nome**, **e-mail** e **senha**.
 3. Clique em **Criar escritório**.
 
-Você será o **Proprietário**: tem acesso a tudo e às operações exclusivas (usuários, grupos, permissões, configurações, auditoria). O escritório começa no plano **Free**.
+Você será o **Proprietário**: tem sempre todas as permissões e as operações que só você faz (alterar o nome do escritório, backup e exportação). O escritório começa no plano **Free**.
+
+**Configurações → Escritório** mostra o nome, o plano e os limites dele; só o proprietário altera o nome.
 
 ### 1.2 Entrar e sair
 - **Entrar:** e-mail e senha na tela de login.
 - **Sair:** menu do seu nome (canto superior direito) → **Sair**.
 - Após várias tentativas com senha errada, o acesso é bloqueado temporariamente.
+- Enquanto você usa o sistema, a sessão é renovada sozinha. Depois de 12 horas desde a entrada, é preciso entrar de novo.
 
-## 2. Equipe e permissões *(Proprietário)*
+## 2. Equipe e permissões *(Proprietário, ou quem tiver a permissão de cada ação)*
 
 ### 2.1 Cadastrar usuários
 **Configurações → Usuários → Novo usuário**: informe nome, e-mail, senha inicial e **grupo**. O grupo **Proprietário** não aparece como opção: ele é só seu. No plano Free, o escritório tem no máximo **2 usuários ativos**, contando você.
+
+Cada ação tem a sua permissão, que você pode dar a outros grupos: cadastrar, editar, trocar o grupo e desativar/reativar usuários.
 
 Para impedir o acesso de alguém, use **Desativar**. A pessoa sai do sistema na hora, e o histórico dela é mantido. **Reativar** devolve o acesso, se o plano tiver vaga. Você não pode desativar a si mesmo.
 
@@ -27,6 +32,8 @@ Para impedir o acesso de alguém, use **Desativar**. A pessoa sai do sistema na 
 Grupos padrão: **Proprietário, Gerente, Advogado, Estagiário, Usuário**. Você também pode criar grupos personalizados.
 
 **Configurações → Grupos e permissões →** escolha o grupo e marque as permissões por recurso (visualizar, criar, editar, excluir, delegar…). Os usuários do grupo recebem as permissões novas a partir do próximo login, em até 15 minutos.
+
+Você pode delegar essa configuração com a permissão **configurar permissões**. Quem a recebe só dá ou tira dos grupos as permissões que ele mesmo tem, e não mexe nas próprias permissões.
 
 Qualquer grupo pode ser renomeado ou excluído, menos o Proprietário. Um grupo só é excluído quando não tem usuários, nem mesmo desativados.
 
@@ -36,13 +43,14 @@ Qualquer grupo pode ser renomeado ou excluído, menos o Proprietário. Um grupo 
 **Configurações → Usuários →** escolha o usuário **→ Grupo**, selecione o novo grupo e salve. As permissões do grupo novo valem a partir do próximo login da pessoa, em até 15 minutos.
 
 - Você continua sempre no grupo **Proprietário**, e ninguém mais pode ser colocado nele.
-- Quem tem a permissão de gerenciar usuários troca o grupo dos outros, mas não o próprio.
+- Quem tem a permissão de trocar o grupo troca o grupo dos outros, mas não o próprio.
 
-### 2.4 Permissões individuais *(só o Proprietário)*
+### 2.4 Permissões individuais *(Proprietário, ou quem tiver a permissão de configurar permissões)*
 **Configurações → Usuários →** escolha o usuário **→ Permissões**. A tela mostra o que vem do grupo e permite **conceder** permissões a mais ou **revogar** permissões do grupo só para essa pessoa (ex.: Maria, Gerente, sem excluir processos; João, Usuário, vendo o financeiro). Valem a partir do próximo login da pessoa, em até 15 minutos.
 
 - A exceção fica guardada mesmo que o grupo já dê (ou não dê) a permissão, e continua valendo se a pessoa mudar de grupo.
 - Você, como proprietário, tem sempre todas as permissões e não recebe exceções.
+- Quem configura sem ser o proprietário só concede ou revoga o que tem e não altera as próprias exceções.
 
 ## 3. Clientes
 **Clientes → Novo cliente**: escolha **Pessoa Física** (CPF) ou **Pessoa Jurídica** (CNPJ) e preencha os dados.
@@ -61,7 +69,7 @@ No detalhe do cliente você vê os processos e as informações financeiras vinc
 - **Minhas atividades:** lista do que está com você, com filtros por status e prioridade.
 
 ### 5.1 Equipes
-- **Montar equipes** *(Proprietário e Gerente, ou quem tiver a permissão de gerenciar equipes)*: Atividades → Equipes → **Nova equipe** (ex.: Equipe Trabalhista), com os membros. Só entram usuários ativos; quem for desativado depois continua na lista, marcado como inativo.
+- **Montar equipes** *(Proprietário e Gerente, ou quem tiver as permissões de criar, editar, excluir equipes e definir os membros)*: Atividades → Equipes → **Nova equipe** (ex.: Equipe Trabalhista), com os membros. Só entram usuários ativos; quem for desativado depois continua na lista, marcado como inativo.
 - **Delegar à equipe:** no campo **Responsável**, escolha a equipe. A atividade vai para a **fila da equipe**, sem responsável. Também dá para escolher a equipe e um membro dela.
 - **Assumir:** em **Fila das minhas equipes**, qualquer membro clica em **Assumir** e passa a ser o responsável (não precisa da permissão de delegar). Depois de assumida, só quem pode delegar a passa para outra pessoa.
 - Uma equipe com atividades na fila não pode ser excluída: delegue-as ou peça que um membro as assuma antes.
@@ -103,9 +111,9 @@ No detalhe do cliente você vê os processos e as informações financeiras vinc
 - **Exportar:** em qualquer relatório, **Exportar CSV** baixa um arquivo que abre direto no Excel ou no LibreOffice, com acentos e valores em reais.
 
 ## 7. Dashboard
-Mostra clientes, processos ativos, atividades pendentes, prazos, receitas, despesas, contas a receber e a pagar. Os indicadores financeiros aparecem só para quem tem permissão.
+Mostra clientes ativos, processos por situação, atividades pendentes (do escritório e suas), prazos das atividades, a **agenda** com os prazos processuais e as audiências dos próximos 7 dias, as suas próximas atividades e, para quem vê o financeiro, receitas, despesas e contas a receber e a pagar do mês (ou do período escolhido), com as contas atrasadas ou vencendo.
 
-## 8. Auditoria *(Proprietário)*
+## 8. Auditoria *(Proprietário, ou quem tiver a permissão de ver a auditoria)*
 **Configurações → Auditoria**: consulte quem fez cada alteração, quando, e os valores antes/depois. Filtre por usuário, entidade e período.
 
 ## 9. Documentos

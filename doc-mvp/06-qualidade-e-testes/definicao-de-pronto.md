@@ -1,6 +1,6 @@
 # Definição de Preparado e de Pronto
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ## Definição de Preparado (DoR)
 
@@ -43,6 +43,6 @@ Uma história só está pronta quando:
 | Critério | Meta |
 |---|---|
 | Build | Sem erros nem testes falhando |
-| Cobertura (módulos DDD completo) | ≥ 70% de linhas *(proposta)* |
+| Cobertura (módulos DDD completo) | ≥ 70% de linhas *(proposta; em 17/12/2026 o JaCoCo mostrava 97% das instruções no projeto todo)* |
 | Análise estática | Sem problemas críticos (inspeções do IntelliJ; SonarLint opcional) |
 | Dependências | Sem vulnerabilidades críticas conhecidas (Dependabot) |

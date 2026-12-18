@@ -1,8 +1,8 @@
 # Guia de Interface (Design System)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
-> O framework do frontend ainda **não foi definido**. Este guia define princípios e padrões independentes de tecnologia; tokens e componentes concretos serão detalhados após a escolha do framework e da biblioteca de componentes.
+> Este guia define princípios e padrões independentes de tecnologia. O frontend foi decidido em 04/12/2026: **Angular 22 + Angular Material 22**, no repositório `tcc-frontend-ads-ifba`. Os tokens, os componentes concretos e as telas estão na documentação de UX/UI desse repositório (`docs/ux-ui`: design system, padrões de interação, acessibilidade, microcopy, inventário de telas), que prevalece sobre este guia nos detalhes.
 
 ## 1. Princípios
 
@@ -16,7 +16,7 @@
 
 | Elemento | Padrão |
 |---|---|
-| Cores semânticas | Primária (ações), sucesso, alerta, erro, neutros. Valores a definir |
+| Cores semânticas | Primária (ações), sucesso, alerta, erro, neutros. Valores definidos no design system do frontend (`tcc-frontend-ads-ifba/docs/ux-ui/03-design-system.md`: tokens `--jd-*`, contraste WCAG conferido, tema claro e escuro) |
 | Prioridade | Alta (vermelho), Média (amarelo), Baixa (cinza/azul), sempre com texto além da cor |
 | Status de conta | ABERTA, PAGA, ATRASADA, CANCELADA como *badges* |
 | Tipografia | Uma família sem serifa; escala de 4 a 5 tamanhos |
