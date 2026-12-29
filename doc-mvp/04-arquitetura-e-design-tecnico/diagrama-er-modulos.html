@@ -117,13 +117,13 @@ footer code { word-break: break-all; }
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Modelo de dados · MVP (TCC) · Rascunho v0.1</div>
+    <div class="eyebrow">Modelo de dados · MVP (TCC) · Atualizado em 17/12/2026 (até a V31)</div>
     <h1>Diagrama entidade-relacionamento por módulo</h1>
     <p class="lead">Cada área cinza é um módulo. As linhas mostram relações um-para-muitos dentro do mesmo módulo. Entre módulos não há FK: a referência é feita só pelo ID, mostrada nos chips azuis. Passe o mouse ou toque num chip para ver a tabela de destino.</p>
   </header>
 
   <div class="figure">
-    <svg viewBox="0 0 1200 950" role="img" aria-labelledby="dgTitle">
+    <svg viewBox="0 0 1200 1070" role="img" aria-labelledby="dgTitle">
       <title id="dgTitle">Diagrama entidade-relacionamento do sistema de advocacia, agrupado por módulo</title>
       <defs>
         <marker id="many" class="mk" viewBox="0 0 14 14" refX="14" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto">
@@ -141,7 +141,7 @@ footer code { word-break: break-all; }
         <text class="name" x="52" y="57">escritorio</text>
       </g>
       <text class="mod-label" x="210" y="49">escritorio</text>
-      <text class="note" x="210" y="67">Referenciado por todas as tabelas de negócio via tenant_id. É a única FK permitida entre módulos. Não tem RLS própria.</text>
+      <text class="note" x="210" y="67">Referenciado por todas as tabelas de negócio via tenant_id. É a única FK permitida entre módulos. RLS pela própria linha (id = tenant, V31).</text>
 
       <!-- IDENTIDADE / AUTORIZACAO -->
       <rect class="mod" x="20" y="104" width="360" height="340" rx="6"/>
@@ -164,6 +164,10 @@ footer code { word-break: break-all; }
       <g class="ent">
         <rect class="box" x="40" y="340" width="180" height="36" rx="4"/>
         <text class="name" x="52" y="363">permissao_individual</text>
+      </g>
+      <g class="ent">
+        <rect class="box" x="235" y="340" width="135" height="36" rx="4"/>
+        <text class="name" x="247" y="363">token_revogado</text>
       </g>
       <text class="note" x="40" y="410">Cada usuário pertence a um grupo; o grupo</text>
       <text class="note" x="40" y="426">dá as permissões e a individual concede ou revoga.</text>
@@ -220,22 +224,19 @@ footer code { word-break: break-all; }
         <rect class="box" x="870" y="288" width="280" height="36" rx="4"/>
         <text class="name" x="882" y="311">movimentacao</text>
       </g>
-      <g class="ent acl">
+      <g class="ent des">
         <rect class="box" x="870" y="334" width="280" height="36" rx="4"/>
         <text class="name" x="882" y="357">prazo</text>
-        <g class="tag"><rect x="1044" y="342" width="94" height="20" rx="4"/><text x="1053" y="356">a classificar</text></g>
       </g>
-      <g class="ent acl">
+      <g class="ent des">
         <rect class="box" x="870" y="380" width="280" height="36" rx="4"/>
         <text class="name" x="882" y="403">audiencia</text>
-        <g class="tag"><rect x="1044" y="388" width="94" height="20" rx="4"/><text x="1053" y="402">a classificar</text></g>
       </g>
 
       <!-- ATIVIDADE -->
       <rect class="mod" x="20" y="474" width="560" height="330" rx="6"/>
       <text class="mod-label" x="34" y="496">atividade</text>
       <path class="rel des" d="M325 562 H345 V538 H365" marker-start="url(#one)" marker-end="url(#many)"/>
-      <path class="rel des" d="M325 562 H345 V590 H365" marker-end="url(#many)"/>
       <path class="rel des" d="M185 708 H365" marker-start="url(#one)" marker-end="url(#many)"/>
       <g class="ent">
         <rect class="box" x="45" y="530" width="280" height="64" rx="4"/>
@@ -257,10 +258,8 @@ footer code { word-break: break-all; }
         <rect class="box" x="365" y="520" width="200" height="36" rx="4"/>
         <text class="name" x="377" y="543">atividade_comentario</text>
       </g>
-      <g class="ent des">
-        <rect class="box" x="365" y="572" width="200" height="36" rx="4"/>
-        <text class="name" x="377" y="595">atividade_historico</text>
-      </g>
+      <text class="note" x="365" y="630">O histórico não tem tabela:</text>
+      <text class="note" x="365" y="646">vem de registro_auditoria (HU29).</text>
       <g class="ent des">
         <rect class="box" x="45" y="690" width="140" height="36" rx="4"/>
         <text class="name" x="57" y="713">equipe</text>
@@ -269,7 +268,7 @@ footer code { word-break: break-all; }
         <rect class="box" x="365" y="690" width="200" height="36" rx="4"/>
         <text class="name" x="377" y="713">equipe_membro</text>
       </g>
-      <text class="note" x="45" y="776">Comentários, histórico e equipes são desejáveis no MVP.</text>
+      <text class="note" x="45" y="776">Comentários e equipes: desejáveis, implementados (HU28, HU29).</text>
 
       <!-- FINANCEIRO -->
       <rect class="mod" x="600" y="474" width="580" height="330" rx="6"/>
@@ -316,7 +315,16 @@ footer code { word-break: break-all; }
         <rect class="box" x="1030" y="745" width="130" height="36" rx="4"/>
         <text class="name" x="1042" y="768">centro_custo</text>
       </g>
+      <g class="ent des">
+        <rect class="box" x="885" y="600" width="130" height="36" rx="4"/>
+        <text class="name" x="897" y="623">contrato</text>
+      </g>
+      <g class="ent des">
+        <rect class="box" x="1030" y="600" width="130" height="36" rx="4"/>
+        <text class="name" x="1042" y="623">parcelamento</text>
+      </g>
       <text class="note" x="625" y="776">Valores em NUMERIC(15,2).</text>
+      <text class="note" x="625" y="796">Contrato, parcelamento, categorias e centros: HU31.</text>
 
       <!-- LINHA INFERIOR -->
       <rect class="mod" x="20" y="834" width="275" height="100" rx="6"/>
@@ -333,7 +341,7 @@ footer code { word-break: break-all; }
         <rect class="box" x="335" y="870" width="150" height="36" rx="4"/>
         <text class="name" x="347" y="893">notificacao</text>
       </g>
-      <text class="note" x="335" y="924">Desejável</text>
+      <text class="note" x="335" y="924">Desejável, implementada (HU34)</text>
 
       <rect class="mod" x="610" y="834" width="275" height="100" rx="6"/>
       <text class="mod-label" x="624" y="856">documento</text>
@@ -341,7 +349,7 @@ footer code { word-break: break-all; }
         <rect class="box" x="630" y="870" width="150" height="36" rx="4"/>
         <text class="name" x="642" y="893">documento</text>
       </g>
-      <text class="note" x="630" y="924">Desejável</text>
+      <text class="note" x="630" y="924">Desejável, implementada (HU33)</text>
 
       <rect class="mod" x="905" y="834" width="275" height="100" rx="6"/>
       <text class="mod-label" x="919" y="856">Spring Modulith</text>
@@ -349,7 +357,19 @@ footer code { word-break: break-all; }
         <rect class="box" x="925" y="870" width="170" height="36" rx="4"/>
         <text class="name" x="937" y="893">event_publication</text>
       </g>
-      <text class="note" x="925" y="924">Tabela técnica, nome em inglês</text>
+      <text class="note" x="925" y="924">Técnica; só os eventos pendentes ficam</text>
+      <!-- PORTABILIDADE E PAINEL -->
+      <rect class="mod" x="20" y="954" width="570" height="100" rx="6"/>
+      <text class="mod-label" x="34" y="976">portabilidade</text>
+      <g class="ent des">
+        <rect class="box" x="40" y="990" width="220" height="36" rx="4"/>
+        <text class="name" x="52" y="1013">solicitacao_portabilidade</text>
+      </g>
+      <text class="note" x="280" y="1004">Backup e exportação (HU35);</text>
+      <text class="note" x="280" y="1022">o ZIP fica no armazenamento.</text>
+      <rect class="mod" x="610" y="954" width="570" height="100" rx="6"/>
+      <text class="mod-label" x="624" y="976">painel</text>
+      <text class="note" x="630" y="1013">Dashboard (HU26): sem tabelas, só lê as APIs públicas dos outros módulos.</text>
     </svg>
   </div>
   <p class="hint">Em telas estreitas, role o diagrama para o lado.</p>
@@ -372,11 +392,7 @@ footer code { word-break: break-all; }
         </li>
         <li>
           <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent des"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
-          <span>Desejável (pode ficar fora do MVP)</span>
-        </li>
-        <li>
-          <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent acl"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
-          <span>A classificar</span>
+          <span>Desejável (todas implementadas no MVP)</span>
         </li>
         <li>
           <svg viewBox="0 0 64 28" aria-hidden="true"><g class="ent tech"><rect class="box" x="2" y="4" width="60" height="20" rx="3"/></g></svg>
@@ -392,6 +408,7 @@ footer code { word-break: break-all; }
         <li>Toda tabela de negócio tem <code>tenant_id</code> com FK para <code>escritorio</code>, índice começando por <code>tenant_id</code> e RLS (<code>ENABLE</code> + <code>FORCE</code>).</li>
         <li>Chaves únicas de negócio incluem <code>tenant_id</code>, como <code>UNIQUE (tenant_id, numero_cnj)</code>.</li>
         <li>Sem FK entre tabelas de módulos diferentes, exceto <code>escritorio</code>.</li>
+        <li>FK dentro do módulo inclui o tenant: <code>(tenant_id, x_id) → pai (tenant_id, id)</code> (V31).</li>
         <li>Nomes técnicos ficam em inglês: <code>tenant_id</code>, <code>created_at</code>, <code>updated_at</code>, <code>created_by</code> e <code>event_publication</code>.</li>
       </ul>
     </section>

@@ -1,6 +1,6 @@
 # Casos de Teste
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 Massa de dados padrão: **Escritório A** (João – Proprietário; Maria – Gerente; Lucas – Estagiário; Cliente A; Processo A) e **Escritório B** (Carlos – Proprietário; Pedro – Advogado; Cliente B; Processo B).
 
@@ -41,16 +41,17 @@ Massa de dados padrão: **Escritório A** (João – Proprietário; Maria – Ge
 |---|---|---|---|
 | CT20 | Maria (com `PROCESSO_CRIAR`) cria processo | 201 | RF08 |
 | CT21 | Lucas (sem `PROCESSO_CRIAR`) cria processo | 403 | RF08 |
-| CT22 | Usuário com todas as permissões funcionais (não proprietário) edita grupos | 403 | RN05 |
+| CT22 | Usuário com todas as permissões funcionais menos `USUARIO_PERMISSOES_CONFIGURAR` (não proprietário) edita grupos | 403 | RN05 |
 | CT23 | Proprietário remove `PROCESSO_EXCLUIR` do grupo Gerente; Maria tenta excluir | 403 | RF06 |
 | CT24 | Permissão revogada individualmente | 403 mesmo com o grupo permitindo | RN06 *(desejável)* |
 | CT25 | Usuário sem `FINANCEIRO_VISUALIZAR` acessa dashboard | Indicadores financeiros ausentes | RF24 |
 | CT163 | Proprietário concede `FINANCEIRO_VISUALIZAR` e revoga `ATIVIDADE_EDITAR` de um Usuário; token antigo; novo login; perfil | 200 com grupo, exceções e efetivas; o token antigo continua sem o financeiro; no novo login, financeiro 200 e editar atividade 403; perfil com as efetivas | RF07, RN06 |
 | CT164 | Concessão redundante com o grupo e troca de grupo; limpar as listas | Aceita; continua efetiva depois da troca; efetivas = grupo | RF07, RN06 |
-| CT165 | Mesma permissão nas duas listas, permissão desconhecida, lista ausente; exceção para o proprietário; quem tem todo o catálogo sem ser dono; usuário de outro escritório | 400 sem mudar nada; 422 `/problemas/permissoes-do-proprietario`; 403; 404 | RF07, RN04, RN02 |
+| CT165 | Mesma permissão nas duas listas, permissão desconhecida, lista ausente; exceção para o proprietário; quem tem o catálogo inteiro menos `USUARIO_PERMISSOES_CONFIGURAR`; usuário de outro escritório | 400 sem mudar nada; 422 `/problemas/permissoes-do-proprietario`; 403; 404 | RF07, RN04, RN02 |
+| CT210 | Usuária com `USUARIO_PERMISSOES_CONFIGURAR` concede a outro uma permissão que tem, uma que não tem e altera as próprias exceções | 200; 403 "Fora do seu alcance"; 422 `/problemas/auto-alteracao-de-permissoes` | RF07 |
 | CT166 | Alterar as exceções, repetir as mesmas e alterar de novo | 2 registros `USUARIO_PERMISSOES_ALTERADAS` com antes e depois | RF07, RF10 |
 
-Os CT24 e CT163 a CT166 estão automatizados em `PermissoesIndividuaisIT` e no `PermissoesEfetivasTest` (HU30).
+Os CT24, CT163 a CT166 e CT210 estão automatizados em `PermissoesIndividuaisIT` e no `PermissoesEfetivasTest` (HU30).
 
 ### 3.1 Gestão de usuários (HU08)
 
@@ -69,7 +70,7 @@ Automatizados em `GestaoUsuariosIT`.
 
 ### 3.2 Grupos e permissões (HU09)
 
-Automatizados em `GruposIT` (CT22 e CT23 também são cobertos ali).
+Automatizados em `GruposIT` (CT22, CT23 e CT209 também são cobertos ali).
 
 | ID | Cenário | Resultado esperado | Req. |
 |---|---|---|---|
@@ -79,6 +80,7 @@ Automatizados em `GruposIT` (CT22 e CT23 também são cobertos ali).
 | CT63 | Renomear o grupo Proprietário ou alterar as permissões dele | 422 `/problemas/grupo-proprietario-protegido` | RN04, RN07 |
 | CT64 | Excluir grupo sem usuários; com usuário, mesmo desativado; e o Proprietário | 204; 422 `/problemas/grupo-com-usuarios`; 422 `/problemas/grupo-proprietario-protegido` | RN07 |
 | CT65 | João consulta ou altera grupo do Escritório B | 404 | RF09 |
+| CT209 | Maria recebe `USUARIO_PERMISSOES_CONFIGURAR` no grupo: cria grupo com o que tem, inclui no grupo uma permissão que não tem, altera o resto de um grupo que tem uma permissão que ela não tem | 201; 403 "Fora do seu alcance" e o grupo não muda; 200, e a permissão que ela não tem continua no grupo | RF05, RF06 |
 
 ### 3.3 Troca de grupo (HU10)
 
@@ -90,8 +92,8 @@ Automatizados em `TrocaDeGrupoIT`.
 | CT67 | Trocar Lucas para o grupo em que ele já está | 200; nada muda e nenhum evento é publicado | RF04 |
 | CT68 | Trocar para grupo do Escritório B ou sem `grupoId`; trocar o grupo de Pedro (B) | 400; 404 | RF09 |
 | CT69 | Colocar Maria no grupo Proprietário (na troca ou no cadastro) ou tirar João dele | 422 `/problemas/grupo-reservado-ao-proprietario` | RN07 |
-| CT70 | Usuário com `USUARIO_GERENCIAR` troca o próprio grupo | 422 `/problemas/auto-troca-de-grupo` | RF04 |
-| CT71 | Trocar grupo sem `USUARIO_GERENCIAR`; sem token | 403; 401 | RF08 |
+| CT70 | Usuário com `USUARIO_GRUPO_TROCAR` troca o próprio grupo | 422 `/problemas/auto-troca-de-grupo` | RF04 |
+| CT71 | Trocar grupo sem `USUARIO_GRUPO_TROCAR`; sem token | 403; 401 | RF08 |
 | CT72 | O último usuário sai de um grupo e João o exclui | 204 | RN07 |
 
 ### 3.4 Controle de acesso em toda rota (HU11)

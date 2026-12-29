@@ -1,48 +1,55 @@
 # Mapa de Telas e Wireframes
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
-Wireframes de baixa fidelidade. Protótipos de alta fidelidade: *a definir* (ex.: Figma).
+Wireframes de baixa fidelidade, do início do projeto. As telas implementadas e o inventário atualizado ficam no repositório do frontend (`tcc-frontend-ads-ifba`, `docs/ux-ui/05-telas` e `10-inventario-de-telas.md`).
 
 ## 1. Mapa do site
 
 ```
 Público
-├── Cadastro do escritório
-└── Login
+├── Entrar
+└── Criar conta (cadastro do escritório)
 
 Área autenticada
-├── Dashboard
+├── Painel
+├── Agenda (prazos e audiências: vencidos e próximos 7 dias)
+├── Atividades
+│   ├── Minhas
+│   ├── Fila das minhas equipes
+│   ├── Todas (quadro por status)
+│   ├── Nova / Editar
+│   └── Detalhe (comentários, histórico, documentos)
 ├── Clientes
 │   ├── Lista
 │   ├── Novo / Editar
-│   └── Detalhe (dados, processos, financeiro)
+│   └── Ficha (dados, processos, financeiro, documentos)
 ├── Processos
 │   ├── Lista
 │   ├── Novo / Editar
-│   └── Detalhe (dados, envolvidos, movimentações, atividades, [prazos/audiências])
-├── Atividades
-│   ├── Minhas atividades
-│   ├── Todas (quadro / lista)
-│   └── Detalhe (dados, [comentários], [histórico])
+│   └── Ficha (resumo, envolvidos, movimentações, prazos e audiências,
+│              atividades, financeiro, documentos)
 ├── Financeiro
-│   ├── Contas a receber
-│   ├── Contas a pagar
-│   ├── Receitas
-│   ├── Despesas
-│   └── Honorários
-├── Configurações (proprietário)
-│   ├── Usuários
-│   ├── Grupos e permissões
+│   ├── A receber
+│   ├── A pagar
+│   ├── Honorários
+│   ├── Contratos
+│   ├── Caixa (receitas e despesas)
+│   └── Relatórios
+├── Configurações
 │   ├── Escritório
+│   ├── Usuários (lista, novo, ficha com dados e permissões)
+│   ├── Grupos e permissões
+│   ├── Equipes
+│   ├── Categorias e centros de custo
 │   ├── Auditoria
-│   └── [Backup e exportação]
-└── [Notificações]
-
-[ ] = desejável
+│   └── Dados do escritório (backup e exportação; só o proprietário)
+└── No cabeçalho: busca global, Notificações, Meu perfil
 ```
 
-Estrutura do frontend correspondente: `nucleo`, `compartilhado`, `autenticacao`, `painel`, `clientes`, `processos`, `atividades`, `financeiro`, `documentos`, `notificacoes`, `usuarios`, `permissoes`, `configuracoes`.
+Cada item do menu aparece conforme a permissão do usuário. Estrutura do frontend correspondente (`src/app`): `api`, `nucleo`, `compartilhado`, `autenticacao`, `painel`, `agenda`, `clientes`, `processos`, `atividades`, `financeiro`, `notificacoes`, `perfil`, `configuracoes`.
+
+> Os desenhos das seções 2 a 7 são os wireframes originais, mantidos como registro do projeto. Diferenças das telas implementadas: o cabeçalho mostra a marca, a busca, o sino e o usuário, e o nome do escritório fica em Configurações → Escritório; o menu tem também Agenda, e os itens de Configurações ficam abertos nele; o quadro de atividades tem ainda a coluna BLOQUEADA; a ficha do processo tem mais abas.
 
 ## 2. Layout base
 

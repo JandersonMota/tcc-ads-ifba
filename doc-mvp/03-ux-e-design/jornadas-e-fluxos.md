@@ -1,6 +1,6 @@
 # Jornadas do Usuário e Fluxos
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 ## 1. Fluxo principal do MVP
 
@@ -46,7 +46,7 @@ Consulta informações no dashboard
 ```
 Tela de login → informa e-mail/senha → [válido] → Dashboard
                                      → [inválido] → mensagem genérica de erro
-                                     → [muitas tentativas] → bloqueio temporário
+                                     → [5 falhas em 15 min] → bloqueio por 15 min
 ```
 
 ### 3.2 Cadastrar processo
@@ -54,25 +54,30 @@ Tela de login → informa e-mail/senha → [válido] → Dashboard
 Processos → Novo processo → dados do processo → [salvar]
     → Detalhe do processo → aba Envolvidos (clientes, partes, advogados)
                           → aba Movimentações (linha do tempo)
+                          → aba Prazos e audiências
                           → aba Atividades
+                          → abas Financeiro e Documentos
 ```
 
 ### 3.3 Delegar atividade
 ```
-Atividades → Nova atividade (ou abrir existente) → campo Responsável → salvar
-    → atividade aparece em "Minhas atividades" do responsável
-    → (desejável) notificação na central
+Atividades → Nova atividade → Criar e delegar… (ou abrir existente → Delegar…)
+    → uma pessoa, uma equipe (fila) ou um membro da equipe
+    → a atividade aparece em "Minhas" do responsável ou em "Fila das minhas equipes"
+    → notificação na central (menos para quem delegou)
 ```
 
 ### 3.4 Registrar pagamento
 ```
-Financeiro → Contas a receber → selecionar conta → Registrar pagamento
+Financeiro → A receber → selecionar conta → Registrar recebimento
+(em A pagar: Registrar pagamento)
     → data, valor, forma → salvar → saldo atualizado → [quitada] status PAGA
 ```
 
 ### 3.5 Configurar permissões
 ```
-Configurações → Grupos → selecionar grupo → marcar/desmarcar permissões por recurso → salvar
+Configurações → Grupos e permissões → selecionar grupo → marcar/desmarcar permissões por recurso → salvar
+Configurações → Usuários → usuário → aba Permissões → conceder/revogar só para a pessoa → salvar
 ```
 
 ## 4. Estados que toda tela deve tratar

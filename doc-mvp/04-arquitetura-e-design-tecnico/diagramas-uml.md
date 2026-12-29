@@ -1,11 +1,11 @@
 # Diagramas UML
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo de análise e projeto, a refinar na implementação) · **Atualizado em:** 03/12/2026
+> **Escopo:** MVP (TCC) · **Status:** v1.0 (alinhado ao código implementado) · **Atualizado em:** 28/12/2026
 > **Fontes:** [README do repositório](../../README.md) · [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md) · [Regras de Negócio](../02-requisitos-e-backlog/regras-de-negocio.md) · [Documento de Arquitetura](documento-de-arquitetura.md) · [Modelo de Dados](modelo-de-dados.md) · [Especificação da API](especificacao-da-api.md) · [Matriz de Permissões](../10-seguranca-e-conformidade/matriz-de-permissoes.md) · [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md)
 
 Os diagramas usam **Mermaid** (renderizado pelo GitHub e pelo IntelliJ). Nomes de classes, eventos e permissões seguem o [Glossário](../01-concepcao-e-negocio/glossario.md) e os [Padrões de Código](../07-codigo-e-desenvolvimento/padroes-de-codigo.md).
 
-Legenda usada nos diagramas: **(des.)** = funcionalidade desejável (prazos e audiências classificados como desejáveis em 01/12/2026, HU27); **(proposta)** = nome ou elemento sugerido neste documento, a confirmar.
+Legenda usada nos diagramas: **(des.)** = funcionalidade desejável (todas implementadas; prazos e audiências classificados como desejáveis em 01/12/2026, HU27).
 
 ## Índice
 
@@ -28,7 +28,7 @@ Atores:
 |---|---|
 | Visitante | Pessoa não autenticada (cadastro e login). |
 | Usuário do escritório | Gerente, Advogado, Estagiário ou Usuário. Cada caso de uso exige a permissão correspondente (ex.: `PROCESSO_CRIAR`), conforme a [Matriz de Permissões](../10-seguranca-e-conformidade/matriz-de-permissoes.md). |
-| Proprietário | Especialização do usuário do escritório: possui todas as permissões funcionais e as operações exclusivas (RN04). |
+| Proprietário | Especialização do usuário do escritório: possui todas as permissões funcionais e as operações exclusivas (RN04): backup, exportação e nome do escritório. Grupos, permissões e auditoria também são dele por padrão, mas podem ser delegados por permissão (`USUARIO_PERMISSOES_CONFIGURAR`, `AUDITORIA_VISUALIZAR`). |
 
 ```mermaid
 flowchart LR
@@ -65,6 +65,7 @@ flowchart LR
             UC20(["RF20 Alterar status da atividade"])
             UC21(["RF21 Gerenciar equipes (des.)"])
             UC22(["RF22 Comentar atividade (des.)"])
+            UC23(["RF23 Consultar histórico da atividade (des.)"])
             UC24(["RF24 Consultar dashboard"])
         end
         subgraph fin["Gestão financeira"]
@@ -72,6 +73,10 @@ flowchart LR
             UC26(["RF26/27 Registrar receita/despesa"])
             UC28(["RF28/29 Gerenciar contas a receber/pagar"])
             UC30(["RF30 Registrar pagamento"])
+            UC31(["RF31 Gerenciar contratos (des.)"])
+            UC32(["RF32/33 Gerenciar categorias e centros de custo (des.)"])
+            UC34(["RF34 Emitir relatórios financeiros (des.)"])
+            UC35(["RF35 Parcelar contas (des.)"])
         end
         subgraph out["Outros"]
             UC36(["RF36 Anexar documentos (des.)"])
@@ -98,18 +103,23 @@ flowchart LR
     usuario --- UC20
     usuario --- UC21
     usuario --- UC22
+    usuario --- UC23
     usuario --- UC24
     usuario --- UC25
     usuario --- UC26
     usuario --- UC28
     usuario --- UC30
+    usuario --- UC31
+    usuario --- UC32
+    usuario --- UC34
+    usuario --- UC35
     usuario --- UC36
     usuario --- UC37
 
-    proprietario --- UC05
-    proprietario --- UC06
-    proprietario --- UC07
-    proprietario --- UC10
+    usuario --- UC05
+    usuario --- UC06
+    usuario --- UC07
+    usuario --- UC10
     proprietario --- UC38
     proprietario --- UC39
 
@@ -147,34 +157,45 @@ flowchart TB
         painel["«módulo» painel<br/>dashboard, só leitura"]
     end
 
-    identidade --> escritorio
-    identidade --> autorizacao
-    autorizacao -->|"IDs de usuário"| identidade
+    identidade -->|"EscritorioApi"| escritorio
+    identidade -->|"AutorizacaoApi"| autorizacao
+    cliente -->|"EscritorioApi"| escritorio
+    processo -->|"EscritorioApi"| escritorio
     processo -->|"ClienteApi"| cliente
+    processo -->|"IdentidadeApi"| identidade
     atividade -->|"ClienteApi"| cliente
     atividade -->|"ProcessoApi"| processo
+    atividade -->|"IdentidadeApi"| identidade
     financeiro -->|"ClienteApi"| cliente
     financeiro -->|"ProcessoApi"| processo
-    cliente -.->|"FonteDeExportacao (compartilhado)"| portabilidade
-    processo -.-> portabilidade
-    atividade -.-> portabilidade
-    financeiro -.-> portabilidade
-    documento -.-> portabilidade
-    portabilidade -.->|"PortabilidadeSolicitadaEvent"| auditoria
+    documento -->|"API pública do dono"| cliente
+    documento --> processo
+    documento --> atividade
+    documento --> financeiro
+    documento -->|"EscritorioApi"| escritorio
+    notificacao -->|"AtividadeApi"| atividade
+    notificacao -->|"ProcessoApi"| processo
+    notificacao -->|"IdentidadeApi"| identidade
+    auditoria -->|"AtividadeApi (histórico)"| atividade
     painel -->|"ClienteApi"| cliente
     painel -->|"ProcessoApi"| processo
     painel -->|"AtividadeApi"| atividade
     painel -->|"FinanceiroApi"| financeiro
 
-    atividade -.->|"AtividadeDelegadaEvent"| notificacao
-    atividade -.->|"eventos de domínio"| auditoria
-    financeiro -.->|"PagamentoRegistradoEvent"| auditoria
-    processo -.->|"eventos de domínio"| auditoria
-    cliente -.->|"eventos de domínio"| auditoria
-    autorizacao -.->|"eventos de domínio"| auditoria
+    atividade -.->|"AtividadeDelegadaEvent, AtividadeComentadaEvent"| notificacao
+    processo -.->|"eventos de prazos e audiências"| notificacao
+    escritorio -.->|"eventos de domínio"| auditoria
+    identidade -.-> auditoria
+    autorizacao -.-> auditoria
+    cliente -.-> auditoria
+    processo -.-> auditoria
+    atividade -.-> auditoria
+    financeiro -.->|"PagamentoRegistradoEvent e outros"| auditoria
+    documento -.-> auditoria
+    portabilidade -.->|"PortabilidadeSolicitadaEvent"| auditoria
 ```
 
-> Todos os módulos dependem de `compartilhado` (setas omitidas). As fronteiras são verificadas com `ApplicationModules.verify()` (Spring Modulith) e ArchUnit: nenhum módulo importa `dominio`, `aplicacao` ou `adaptador` de outro.
+> Todos os módulos dependem de `compartilhado` (setas omitidas). Portas implementadas por outro módulo, sem inverter a dependência: `MembrosDoGrupo` (declarada em `autorizacao`, implementada pela `identidade`), `VinculosDoCliente` (`cliente` ← `processo`) e `VinculosFinanceirosDoCliente`/`VinculosFinanceirosDoProcesso` (`cliente`/`processo` ← `financeiro`). A `portabilidade` não depende de nenhum módulo: cada um implementa a `FonteDeExportacao`, do `compartilhado`. Os eventos de exclusão também são ouvidos por `atividade` (desvincula cliente e processo), `documento` e `notificacao` (apagam o que era do dono). As fronteiras são verificadas com `ApplicationModules.verify()` (Spring Modulith) e ArchUnit: nenhum módulo importa `dominio`, `aplicacao` ou `adaptador` de outro.
 
 ---
 
@@ -188,35 +209,43 @@ classDiagram
 
     class AtividadeController {
         <<adaptador.entrada.web>>
-        +delegar(UUID id, DelegarAtividadeRequest request) ResponseEntity
+        +delegar(UUID id, DelegarAtividadeRequest request) AtividadeResponse
     }
     class DelegarAtividadeRequest {
         <<record>>
         +UUID responsavelId
+        +UUID equipeId
     }
-    class DelegarAtividadeUseCase {
-        <<interface · porta de entrada>>
-        +executar(DelegarAtividadeCommand comando) void
-    }
-    class DelegarAtividadeCommand {
+    class AtividadeResponse {
         <<record>>
-        +UUID atividadeId
-        +UUID responsavelId
     }
-    class DelegarAtividadeService {
-        <<aplicacao.casodeuso>>
-        +executar(DelegarAtividadeCommand comando) void
+    class DelegarAtividadeCasoDeUso {
+        <<aplicacao.casodeuso · porta de entrada>>
+        +delegar(UUID atividadeId, UUID responsavelId, UUID equipeId) DadosDaAtividade
+    }
+    class DadosDaAtividade {
+        <<record · aplicacao.consulta>>
     }
     class Atividade {
-        <<agregado>>
-        +delegar(UUID responsavelId) AtividadeDelegadaEvent
+        <<agregado · dominio.modelo>>
+        +delegar(UUID novoResponsavel, UUID novaEquipe) boolean
     }
-    class AtividadeRepository {
+    class AtividadeRepositorio {
         <<interface · porta de saída>>
-        +buscarPorId(UUID id) Optional~Atividade~
-        +salvar(Atividade atividade) void
+        +buscarParaAlterar(UUID id) Optional~Atividade~
+        +gravar(Atividade atividade) Atividade
     }
-    class JpaAtividadeRepository {
+    class EquipeRepositorio {
+        <<interface · porta de saída>>
+        +buscarParaVincular(UUID id) Optional~Equipe~
+    }
+    class JpaAtividadeRepositorio {
+        <<adaptador.saida.persistencia>>
+    }
+    class SpringAtividadeRepositorio {
+        <<interface · Spring Data JPA>>
+    }
+    class JpaEquipeRepositorio {
         <<adaptador.saida.persistencia>>
     }
     class IdentidadeApi {
@@ -231,23 +260,31 @@ classDiagram
         <<record>>
         +UUID tenantId
         +UUID atividadeId
+        +String titulo
+        +UUID responsavelAnterior
         +UUID responsavelId
+        +UUID equipeAnterior
+        +UUID equipeId
         +UUID delegadoPor
+        +Instant ocorridoEm
     }
 
     AtividadeController ..> DelegarAtividadeRequest
-    AtividadeController --> DelegarAtividadeUseCase
-    AtividadeController ..> DelegarAtividadeCommand
-    DelegarAtividadeUseCase <|.. DelegarAtividadeService
-    DelegarAtividadeService --> AtividadeRepository
-    DelegarAtividadeService --> IdentidadeApi
-    DelegarAtividadeService --> ApplicationEventPublisher
-    DelegarAtividadeService ..> Atividade
-    Atividade ..> AtividadeDelegadaEvent
-    AtividadeRepository <|.. JpaAtividadeRepository
+    AtividadeController ..> AtividadeResponse
+    AtividadeController --> DelegarAtividadeCasoDeUso
+    DelegarAtividadeCasoDeUso --> AtividadeRepositorio
+    DelegarAtividadeCasoDeUso --> EquipeRepositorio
+    DelegarAtividadeCasoDeUso --> IdentidadeApi
+    DelegarAtividadeCasoDeUso --> ApplicationEventPublisher
+    DelegarAtividadeCasoDeUso ..> Atividade
+    DelegarAtividadeCasoDeUso ..> DadosDaAtividade
+    DelegarAtividadeCasoDeUso ..> AtividadeDelegadaEvent : publica
+    AtividadeRepositorio <|.. JpaAtividadeRepositorio
+    EquipeRepositorio <|.. JpaEquipeRepositorio
+    JpaAtividadeRepositorio --> SpringAtividadeRepositorio
 ```
 
-Fluxo hexagonal: **adaptador de entrada → porta de entrada → aplicação → domínio → porta de saída → adaptador de saída**. O controller nunca chama o repositório diretamente.
+Fluxo hexagonal: **adaptador de entrada → porta de entrada → aplicação → domínio → porta de saída → adaptador de saída**. A porta de entrada é a própria classe do caso de uso (`*CasoDeUso`), sem interface separada; as portas de saída são interfaces do domínio. O controller nunca chama o repositório diretamente.
 
 ---
 
@@ -257,7 +294,7 @@ Convenções (de [Modelo de Dados](modelo-de-dados.md) e [Padrões de Código](.
 
 - Toda entidade de negócio herda `tenantId` e as colunas de controle de `EntidadeTenant` (`compartilhado`).
 - Relacionamentos **dentro** de um módulo são associações/composições; referências a **outros módulos** são apenas IDs (`UUID`), sem associação JPA (linhas tracejadas «por ID»).
-- Valores monetários usam o value object `Dinheiro` (`BigDecimal`, 2 casas – RN22).
+- Valores monetários do `financeiro` usam o value object `Dinheiro` (`BigDecimal`, 2 casas – RN22); o valor da causa do processo é um `BigDecimal`.
 
 ### 4.1 Compartilhado
 
@@ -272,19 +309,12 @@ classDiagram
         #UUID createdBy
     }
     class TenantContext {
-        <<compartilhado.infraestrutura>>
+        <<compartilhado.infraestrutura.tenant>>
         +tenantAtual() UUID
         +tenantOpcional() Optional~UUID~
         +usuarioAtual() UUID
         +usuarioOpcional() Optional~UUID~
         +executarComo(UUID tenant, UUID usuario, acao)
-    }
-    class Dinheiro {
-        <<value object>>
-        -BigDecimal valor
-        +somar(Dinheiro outro) Dinheiro
-        +subtrair(Dinheiro outro) Dinheiro
-        +maiorQue(Dinheiro outro) boolean
     }
     class EventoDominio {
         <<interface>>
@@ -307,17 +337,19 @@ classDiagram
         +Plano plano
         +boolean ativo
         +Instant createdAt
-        +desativar() void
+        +cadastrar(UUID id, NomeEscritorio nome, Instant agora)$ Escritorio
+        +renomear(NomeEscritorio novo) boolean
     }
     class Plano {
         <<enumeration>>
         FREE
     }
-    class LimitesPlano {
+    class LimitesDoPlano {
         <<value object · configuração>>
-        +int maxUsuariosAtivos = 2
-        +int maxClientesAtivos = 50
-        +int maxProcessosAtivos = 50
+        +int usuariosAtivos = 2
+        +int clientes = 50
+        +int processos = 50
+        +DataSize armazenamento = 1 GB
     }
 
     class Usuario {
@@ -336,7 +368,7 @@ classDiagram
     }
     class Email {
         <<value object>>
-        +String endereco
+        +String valor
     }
 
     class Grupo {
@@ -344,8 +376,10 @@ classDiagram
         +String nome
         +boolean padrao
         +Set~Permissao~ permissoes
+        +renomear(String novoNome) void
         +definirPermissoes(Set~Permissao~ permissoes) void
-        +podeSerExcluido(int qtdUsuarios) boolean
+        +garantirExcluivel() void
+        +ehProprietario() boolean
     }
     class PermissaoIndividual {
         <<entidade · autorizacao>>
@@ -360,7 +394,7 @@ classDiagram
     }
     class PermissoesEfetivas {
         <<serviço de domínio>>
-        +calcular(Grupo grupo, List~PermissaoIndividual~ individuais) Set~Permissao~
+        +calcular(Grupo grupo, Collection~PermissaoIndividual~ individuais)$ Set~Permissao~
     }
     class Permissao {
         <<enumeration>>
@@ -377,19 +411,27 @@ classDiagram
         ATIVIDADE_EDITAR
         ATIVIDADE_EXCLUIR
         ATIVIDADE_DELEGAR
+        EQUIPE_CRIAR
+        EQUIPE_EDITAR
+        EQUIPE_EXCLUIR
+        EQUIPE_MEMBROS_DEFINIR
         FINANCEIRO_VISUALIZAR
         FINANCEIRO_CRIAR
         FINANCEIRO_EDITAR
         FINANCEIRO_EXCLUIR
         FINANCEIRO_PAGAMENTO_REGISTRAR
         USUARIO_VISUALIZAR
-        USUARIO_GERENCIAR
+        USUARIO_CRIAR
+        USUARIO_EDITAR
+        USUARIO_GRUPO_TROCAR
+        USUARIO_DESATIVAR
+        USUARIO_PERMISSOES_CONFIGURAR
         DASHBOARD_VISUALIZAR
         AUDITORIA_VISUALIZAR
     }
 
     Escritorio --> Plano
-    Plano ..> LimitesPlano : limites vêm de configuração (RN09)
+    Plano ..> LimitesDoPlano : limites vêm de configuração (RN09)
     Escritorio "1" <.. "1..*" Usuario : tenantId (por ID)
     Usuario *-- Email
     Usuario "0..*" ..> "1" Grupo : grupoId (por ID)
@@ -414,13 +456,27 @@ classDiagram
 
     class Cliente {
         <<entidade · cliente>>
-        +TipoPessoa tipo
+        +TipoCliente tipo
         +String nome
         +Documento documento
+        +QualificacaoCivil qualificacao
         +String email
-        +String telefone
+        +List~String~ telefones
         +Endereco endereco
         +boolean ativo
+        +desativar() boolean
+        +reativar() boolean
+    }
+    class TipoCliente {
+        <<enumeration>>
+        PF
+        PJ
+    }
+    class QualificacaoCivil {
+        <<value object · só PF>>
+        +String nacionalidade
+        +EstadoCivil estadoCivil
+        +String profissao
     }
     class TipoPessoa {
         <<enumeration>>
@@ -429,16 +485,25 @@ classDiagram
     }
     class Documento {
         <<value object>>
-        +String numero
-        +validar(TipoPessoa tipo) void
+        +String valor
+        +de(TipoCliente tipo, String informado)$ Documento
     }
     class Endereco {
         <<value object>>
+        +String cep
+        +String logradouro
+        +String numero
+        +String complemento
+        +String bairro
+        +String cidade
+        +String uf
     }
     class ClienteApi {
         <<interface · API pública cliente (HU15)>>
         +travarParaVinculo(UUID clienteId) Optional~ClienteResumo~
         +resumos(Collection~UUID~ clienteIds) List~ClienteResumo~
+        +idsPorNome(String busca) Set~UUID~
+        +contarAtivos() long
     }
     class VinculosDoCliente {
         <<interface · porta do cliente, implementada pelo processo (RN13)>>
@@ -448,6 +513,7 @@ classDiagram
         <<interface · porta do cliente, implementada pelo financeiro (HU22, HU23)>>
         +possuiHonorarios(UUID clienteId) boolean
         +possuiContasAReceber(UUID clienteId) boolean
+        +possuiContratos(UUID clienteId) boolean
     }
 
     class Processo {
@@ -458,22 +524,26 @@ classDiagram
         +String vara
         +String classe
         +String assunto
-        +Dinheiro valorCausa
+        +BigDecimal valorCausa
         +LocalDate dataDistribuicao
         +StatusProcesso status
         +Set~UUID~ clienteIds
         +Set~UUID~ advogadoIds
-        +vincularClientes(Set~UUID~ clienteIds) void
-        +definirAdvogados(Set~UUID~ usuarioIds) void
-        +adicionarParte(Parte parte) void
+        +definirClientes(Set~UUID~ clienteIds) boolean
+        +definirAdvogados(Set~UUID~ usuarioIds) boolean
+        +adicionarParte(String nome, TipoPessoa tipo, String documento, Polo polo) Parte
         +registrarMovimentacao(LocalDate data, String descricao, LocalDate hoje) Movimentacao
         +alterarMovimentacao(Movimentacao m, LocalDate data, String descricao, LocalDate hoje) boolean
-        +desativar() void
+        +registrarPrazo(String descricao, UUID responsavelId, LocalDate inicio, LocalDate fim, PrioridadePrazo prioridade) Prazo
+        +agendarAudiencia(TipoAudiencia tipo, Instant dataHora, String local, UUID responsavelId, String observacoes) Audiencia
+        +mudarStatus(StatusProcesso novo) boolean
     }
     class NumeroCnj {
         <<value object>>
         +String valor
-        +validarDigitoVerificador() void
+        +de(String numero)$ NumeroCnj
+        +tribunal() String
+        +formatado() String
     }
     class StatusProcesso {
         <<enumeration>>
@@ -538,15 +608,20 @@ classDiagram
     class ProcessoApi {
         <<interface · API pública processo>>
         +travarParaVinculo(UUID processoId) Optional~ProcessoResumo~
+        +existe(UUID processoId) boolean
+        +resumo(UUID processoId) Optional~ProcessoResumo~
         +contarPorStatus() ContagemDeProcessos
         +agenda(LocalDate hoje, LocalDate ate, int limite) AgendaJuridica
     }
     class VinculosFinanceirosDoProcesso {
         <<interface · porta do processo, implementada pelo financeiro (HU22)>>
         +possuiHonorarios(UUID processoId) boolean
+        +possuiContratos(UUID processoId) boolean
     }
 
-    Cliente --> TipoPessoa
+    Cliente --> TipoCliente
+    Cliente *-- QualificacaoCivil
+    Parte --> TipoPessoa
     Cliente *-- Documento
     Cliente *-- Endereco
     ClienteApi ..> Cliente
@@ -561,7 +636,7 @@ classDiagram
     Prazo --> StatusPrazo
     Audiencia --> StatusAudiencia
     Movimentacao --> OrigemMovimentacao
-    Processo "0..*" ..> "1..*" Cliente : clienteIds (por ID, via ClienteApi)
+    Processo "0..*" ..> "0..*" Cliente : clienteIds (por ID, via ClienteApi)
     ProcessoApi ..> Processo
 
     note for Processo "numeroCnj único por escritório (RN11)\nN clientes, partes e advogados (RN12)"
@@ -587,9 +662,11 @@ classDiagram
         +UUID processoId
         +StatusAtividade statusAnterior
         +LocalDate prazo
-        +delegar(UUID responsavelId) AtividadeDelegadaEvent
+        +delegar(UUID novoResponsavel, UUID novaEquipe) boolean
+        +assumir(UUID usuarioId) boolean
+        +naFilaDaEquipe() boolean
         +aplicar(AcaoDeStatus acao) boolean
-        +comentar(UUID autorId, String texto) void
+        +comentar(String texto) ComentarioAtividade
     }
     class StatusAtividade {
         <<enumeration>>
@@ -607,40 +684,38 @@ classDiagram
         BAIXA
     }
     class ComentarioAtividade {
-        <<entidade · des.>>
-        +UUID autorId
+        <<agregado · des. (HU29) · por atividadeId>>
+        +UUID atividadeId
         +String texto
-        +Instant criadoEm
-    }
-    class HistoricoAtividade {
-        <<entidade · des.>>
-        +UUID usuarioId
-        +String alteracao
-        +Instant ocorridoEm
     }
     class Equipe {
         <<agregado · des.>>
         +String nome
+        +String descricao
         +Set~UUID~ membroIds
-        +adicionarMembro(UUID usuarioId) void
-        +removerMembro(UUID usuarioId) void
+        +definirMembros(Set~UUID~ novos) boolean
+        +ehMembro(UUID usuarioId) boolean
     }
     class AtividadeDelegadaEvent {
         <<record · evento de domínio>>
         +UUID tenantId
         +UUID atividadeId
+        +String titulo
+        +UUID responsavelAnterior
         +UUID responsavelId
+        +UUID equipeAnterior
+        +UUID equipeId
         +UUID delegadoPor
+        +Instant ocorridoEm
     }
 
     Atividade --> StatusAtividade
     Atividade --> Prioridade
-    Atividade "1" *-- "0..*" ComentarioAtividade : comentarios
-    Atividade "1" *-- "0..*" HistoricoAtividade : historico
+    Atividade "1" <.. "0..*" ComentarioAtividade : atividadeId (agregado próprio, HU29)
     Atividade "0..*" ..> "0..1" Equipe : equipeId (por ID)
-    Atividade ..> AtividadeDelegadaEvent : publica
+    Atividade <.. AtividadeDelegadaEvent : publicado pelo caso de uso
 
-    note for Atividade "clienteId e processoId: outros módulos (sem FK)\nresponsável = usuário ativo do mesmo escritório (RN16)"
+    note for Atividade "clienteId e processoId: outros módulos (sem FK)\nresponsável = usuário ativo do mesmo escritório (RN16)\nsem responsável só na fila de uma equipe (HU28)\nhistórico: vem do registro_auditoria, sem classe própria (HU29)"
 ```
 
 ### 4.5 Financeiro
@@ -658,6 +733,7 @@ classDiagram
         +String descricao
         +UUID contratoId
         +alterar(UUID clienteId, UUID processoId, TipoHonorario tipo, Dinheiro valor, String descricao) boolean
+        +vincularAoContrato(UUID contratoId) boolean
     }
     class Contrato {
         <<agregado · HU31>>
@@ -684,6 +760,15 @@ classDiagram
     Honorario ..> Contrato : contratoId
     note for Contrato "honorários do mesmo cliente (e processo), só em contrato vigente
 somam até o valor; vencido = vigente com o fim passado (HU31)"
+    class Dinheiro {
+        <<value object>>
+        +BigDecimal valor
+        +de(BigDecimal valor)$ Dinheiro
+        +positivo(BigDecimal valor)$ Dinheiro
+        +somar(Dinheiro outro) Dinheiro
+        +subtrair(Dinheiro outro) Dinheiro
+        +maiorQue(Dinheiro outro) boolean
+    }
     class TipoHonorario {
         <<enumeration>>
         FIXO
@@ -827,7 +912,7 @@ somam até o valor; vencido = vigente com o fim passado (HU31)"
     note for Pagamento "conta a receber → Receita\nconta a pagar → Despesa (RN19)\nestorno tira o pagamento e o lançamento (HU24)"
 ```
 
-> No banco, `ContaReceber` e `ContaPagar` são tabelas distintas (`conta_receber`, `conta_pagar`); a superclasse `Conta` é apenas do modelo de domínio (`@MappedSuperclass`, implementada na HU23). Os pagamentos (HU24) ficam numa tabela só, `pagamento`, com `conta_receber_id` ou `conta_pagar_id`; o tipo (recebimento ou pagamento) vem da coluna preenchida, por isso não há `TipoPagamento`. Conta com pagamento não é cancelada nem excluída, e o valor não fica abaixo do que foi pago.
+> No banco, `ContaReceber` e `ContaPagar` são tabelas distintas (`conta_receber`, `conta_pagar`); a superclasse `Conta` é apenas do modelo de domínio (`@MappedSuperclass`, HU23). Os pagamentos (HU24) ficam numa tabela só, `pagamento`, com `conta_receber_id` ou `conta_pagar_id`; o tipo (recebimento ou pagamento) vem da coluna preenchida, por isso não há `TipoPagamento`. Conta com pagamento não é cancelada nem excluída, e o valor não fica abaixo do que foi pago.
 
 ### 4.6 Auditoria, notificação, documento e portabilidade
 
@@ -840,15 +925,16 @@ classDiagram
         +UUID id
         +UUID tenantId
         +UUID usuarioId
-        +String acao
-        +String entidade
+        +AcaoAuditoria acao
+        +EntidadeAuditada entidade
         +UUID entidadeId
         +Instant ocorridoEm
-        +JSON dadosAlterados
+        +Map antes
+        +Map depois
     }
     class AuditoriaListener {
-        <<@ApplicationModuleListener>>
-        +aoOcorrerEvento(EventoDominio evento) void
+        <<@Async @TransactionalEventListener>>
+        um método por evento de domínio
     }
     class Notificacao {
         <<entidade · des. · HU34>>
@@ -867,7 +953,9 @@ classDiagram
         +aoDelegarAtividade(AtividadeDelegadaEvent evento) void
         +aoComentarAtividade(AtividadeComentadaEvent evento) void
         +aoRegistrarPrazo(ProcessoPrazoRegistradoEvent evento) void
+        +aoAlterarPrazo(ProcessoPrazoAlteradoEvent evento) void
         +aoAgendarAudiencia(ProcessoAudienciaAgendadaEvent evento) void
+        +aoAlterarAudiencia(ProcessoAudienciaAlteradaEvent evento) void
     }
     class Documento {
         <<entidade · des. · HU33>>
@@ -1002,34 +1090,43 @@ sequenceDiagram
     autonumber
     actor U as Usuário
     participant SPA as Aplicação web
-    participant C as AutenticacaoController
-    participant UC as AutenticarUseCase
-    participant R as UsuarioRepository
-    participant PE as PasswordEncoder
-    participant J as JwtEncoder
+    participant C as LoginController
+    participant S as LoginServico
+    participant T as ControleTentativasLogin
+    participant R as UsuarioRepositorio
+    participant CS as CodificadorSenha
+    participant AZ as AutorizacaoApi
+    participant J as EmissorToken
 
     U->>SPA: informa e-mail e senha
     SPA->>C: POST /api/autenticacao/login
-    C->>UC: executar(AutenticarCommand)
-    UC->>R: buscarPorEmail(email)
-    Note over R: exceção controlada: login ocorre<br/>antes de existir tenant no contexto
-    R-->>UC: Optional de Usuario
-    alt muitas tentativas
-        UC-->>C: TentativasExcedidasException
-        C-->>SPA: 429 Too Many Requests
-    else usuário inexistente, inativo ou senha incorreta
-        UC->>PE: matches(senha, senhaHash)
-        PE-->>UC: false
-        UC-->>C: CredenciaisInvalidasException
-        C-->>SPA: 401 (mensagem genérica)
-    else credenciais válidas
-        UC->>PE: matches(senha, senhaHash)
-        PE-->>UC: true
-        UC->>J: emitir(sub = usuarioId, tenant_id)
-        J-->>UC: token JWT
-        UC-->>C: token
-        C-->>SPA: 200 OK + JWT
-        SPA-->>U: Dashboard
+    C->>S: entrar(LoginComando)
+    S->>T: verificarLiberado(e-mail)
+    alt e-mail bloqueado (5 falhas em 15 min)
+        T-->>S: MuitasTentativasException
+        S-->>C: erro
+        C-->>SPA: 429 Too Many Requests + Retry-After
+    else liberado
+        S->>R: credencialPorEmail(email)
+        Note over R: exceção controlada ao RLS (ADR-015):<br/>ainda não há tenant no contexto
+        R-->>S: Optional de CredencialLogin
+        S->>CS: confere(senha, hash)
+        Note over S,CS: sem credencial, confere contra um<br/>hash fictício (mesmo tempo de resposta)
+        alt e-mail inexistente, usuário inativo ou senha incorreta
+            S->>T: registrarFalha(e-mail)
+            S-->>C: CredenciaisInvalidasException
+            C-->>SPA: 401 (mensagem genérica)
+        else credenciais válidas
+            S->>T: registrarSucesso(e-mail)
+            Note over S: daqui em diante, dentro do<br/>tenant da credencial (executarComo)
+            S->>AZ: permissoesEfetivas(grupoId, usuarioId)
+            AZ-->>S: permissões
+            S->>J: emitir(usuarioId, tenantId, proprietario, permissoes)
+            J-->>S: TokenAcesso (JWT RS256, 15 min)
+            S-->>C: TokenAcesso
+            C-->>SPA: 200 OK + JWT
+            SPA-->>U: Painel
+        end
     end
 ```
 
@@ -1042,28 +1139,31 @@ sequenceDiagram
     autonumber
     actor J as João (Escritório A)
     participant SEC as Spring Security
+    participant F as TenantDoTokenFiltro
     participant TC as TenantContext
     participant C as ProcessoController
-    participant UC as ConsultarProcessoUseCase
-    participant R as JpaProcessoRepository
+    participant UC as ConsultarProcessosCasoDeUso
+    participant R as JpaProcessoRepositorio
     participant DB as PostgreSQL (RLS)
 
     J->>SEC: GET /api/processos/{id do Escritório B}<br/>Authorization: Bearer JWT
     SEC->>SEC: valida assinatura e validade do JWT
-    SEC->>TC: tenant_id = A (lido do token)
+    SEC->>F: token validado
+    F->>F: confere se a sessão ainda vale (SessoesAtivas)
+    F->>TC: executarComo(tenant_id = A, usuário), lidos do token
     SEC->>SEC: @PreAuthorize PROCESSO_VISUALIZAR
     alt sem permissão
         SEC-->>J: 403 Forbidden
     else com permissão
         SEC->>C: encaminha requisição
-        C->>UC: executar(ConsultarProcessoQuery)
-        UC->>R: buscarPorId(id)
-        R->>DB: set_config('app.tenant_id', 'A')
+        C->>UC: buscar(id)
+        UC->>DB: início da transação: set_config('app.tenant_id', 'A')
+        UC->>R: buscar(id)
         R->>DB: SELECT ... WHERE id = ? AND tenant_id = 'A'
         Note over DB: camada 1: filtro @TenantId<br/>camada 2: política RLS
         DB-->>R: nenhuma linha
         R-->>UC: Optional.empty()
-        UC-->>C: RecursoNaoEncontradoException
+        UC-->>C: ProcessoNaoEncontradoException
         C-->>J: 404 Not Found (Problem Details)
     end
 ```
@@ -1077,9 +1177,9 @@ sequenceDiagram
     autonumber
     actor G as Gerente
     participant C as AtividadeController
-    participant UC as DelegarAtividadeService
+    participant UC as DelegarAtividadeCasoDeUso
     participant ID as IdentidadeApi
-    participant R as AtividadeRepository
+    participant R as AtividadeRepositorio
     participant A as Atividade
     participant EV as Event Publication Registry
     participant N as NotificacoesListener
@@ -1087,22 +1187,22 @@ sequenceDiagram
 
     G->>C: POST /api/atividades/{id}/delegar
     Note over C: @PreAuthorize ATIVIDADE_DELEGAR
-    C->>UC: executar(DelegarAtividadeCommand)
+    C->>UC: delegar(atividadeId, responsavelId, equipeId)
+    UC->>R: buscarParaAlterar(atividadeId) (FOR UPDATE)
+    R-->>UC: Atividade
     UC->>ID: usuarios([responsavelId])
     alt responsável inativo ou de outro escritório
         ID-->>UC: vazio ou ativo = false
-        UC-->>C: ResponsavelInvalidoException
+        UC-->>C: ResponsavelNaoDelegavelException
         C-->>G: 422 Unprocessable Entity
     else responsável válido
-        ID-->>UC: true
-        UC->>R: buscarPorId(atividadeId)
-        R-->>UC: Atividade
-        UC->>A: delegar(responsavelId)
-        A-->>UC: AtividadeDelegadaEvent
-        UC->>R: salvar(atividade)
+        ID-->>UC: UsuarioResumo ativo
+        UC->>A: delegar(responsavelId, equipeId)
+        A-->>UC: true (mudou)
+        UC->>R: gravar(atividade)
         UC->>EV: publishEvent(AtividadeDelegadaEvent)
-        UC-->>C: ok
-        C-->>G: 204 No Content
+        UC-->>C: DadosDaAtividade
+        C-->>G: 200 OK (AtividadeResponse)
         Note over EV: após o commit da transação
         EV-)N: AtividadeDelegadaEvent (HU34)
         N->>N: cria Notificacao para o responsável (não para quem delegou)
@@ -1189,31 +1289,29 @@ flowchart LR
     end
 
     subgraph host["«nó» Servidor de hospedagem"]
+        spa["Aplicação web Angular<br/>arquivos estáticos (ng build)<br/>local: ng serve com proxy"]
         subgraph docker["«ambiente de execução» Docker"]
-            spa["«contêiner»<br/>Aplicação web"]
-            app["«contêiner»<br/>Backend Spring Boot 4.2.0<br/>Java 25 · Spring Modulith 2.2"]
-            db[("«contêiner»<br/>PostgreSQL<br/>schema compartilhado + RLS<br/>Flyway · event_publication")]
+            app["«contêiner»<br/>juridora-api · Spring Boot 4.2.0<br/>Java 25 · Spring Modulith 2.2"]
+            db[("«contêiner»<br/>PostgreSQL 18<br/>schema compartilhado + RLS<br/>Flyway · event_publication")]
         end
     end
 
-    email["«sistema externo»<br/>Serviço de e-mail (des.)"]
-    storage["«sistema externo»<br/>Storage de arquivos (des.)"]
+    email["«sistema externo»<br/>Serviço de e-mail (fora do MVP)"]
+    storage["«sistema externo»<br/>Storage S3 (opcional; padrão: disco)"]
     tribunais["«sistema externo»<br/>APIs dos tribunais (fora do MVP)"]
 
     browser -- "HTTPS" --> spa
     browser -- "HTTPS / JSON + JWT" --> app
     app -- "JDBC" --> db
-    app -.->|"SMTP / API"| email
-    app -.->|"API"| storage
+    app -.->|"futuro"| email
+    app -.->|"S3 API"| storage
     app -.->|"futuro"| tribunais
 ```
 
 ---
 
-## Pendências relacionadas
+## Observações
 
-- Confirmar os nomes marcados como **(proposta)**: `IdentidadeApi`, entidades de `notificacao` e `documento`, e a superclasse `Conta` (a `portabilidade` foi confirmada na HU35: `SolicitacaoDePortabilidade`).
-- Valores de `StatusPrazo` definidos (HU27): `PENDENTE`, `CUMPRIDO`, `CANCELADO`; "vencido" é calculado.
-- Retorno de `BLOQUEADA` definido: a atividade volta ao status anterior ao bloqueio, guardado em `statusAnterior` (RN15).
-- Prazos e audiências (RF16, RF17) classificados como desejáveis e implementados na HU27.
-- Atualizar os diagramas quando o código for implementado (a fonte da verdade passa a ser o código e a documentação gerada pelo Spring Modulith – `Documenter`).
+- Os diagramas foram conferidos com o código em 28/12/2026 (backend `797bca3`, frontend `c1543c6`). Em caso de divergência, vale o código e a documentação gerada pelo Spring Modulith (`Documenter`, em `target/spring-modulith-docs/`).
+- `StatusPrazo`: `PENDENTE`, `CUMPRIDO`, `CANCELADO`; "vencido" é calculado (HU27).
+- `BLOQUEADA`: a atividade volta ao status anterior ao bloqueio, guardado em `statusAnterior` (RN15).

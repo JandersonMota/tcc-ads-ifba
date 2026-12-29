@@ -1,8 +1,8 @@
 # Guia de Interface (Design System)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
-> O framework do frontend ainda **não foi definido**. Este guia define princípios e padrões independentes de tecnologia; tokens e componentes concretos serão detalhados após a escolha do framework e da biblioteca de componentes.
+> Este guia define princípios e padrões independentes de tecnologia. O frontend foi decidido em 04/12/2026: **Angular 22 + Angular Material 22**, no repositório `tcc-frontend-ads-ifba`. Os tokens, os componentes concretos e as telas estão na documentação de UX/UI desse repositório (`docs/ux-ui`: design system, padrões de interação, acessibilidade, microcopy, inventário de telas), que prevalece sobre este guia nos detalhes.
 
 ## 1. Princípios
 
@@ -16,12 +16,12 @@
 
 | Elemento | Padrão |
 |---|---|
-| Cores semânticas | Primária (ações), sucesso, alerta, erro, neutros. Valores a definir |
+| Cores semânticas | Primária (ações), sucesso, alerta, erro, neutros. Valores definidos no design system do frontend (`tcc-frontend-ads-ifba/docs/ux-ui/03-design-system.md`: tokens `--jd-*`, contraste WCAG conferido, tema claro e escuro) |
 | Prioridade | Alta (vermelho), Média (amarelo), Baixa (cinza/azul), sempre com texto além da cor |
 | Status de conta | ABERTA, PAGA, ATRASADA, CANCELADA como *badges* |
 | Tipografia | Uma família sem serifa; escala de 4 a 5 tamanhos |
 | Espaçamento | Escala em múltiplos de 4 px |
-| Tema | Claro no MVP; escuro desejável |
+| Tema | Claro, escuro ou automático (segue o sistema), escolhido em Meu perfil |
 
 ## 3. Formatos brasileiros
 
@@ -48,6 +48,7 @@ Campos com máscara e validação no cliente; validação definitiva no backend.
 | Quadro (kanban) | Atividades por status |
 | Cartão de indicador | Dashboard |
 | *Badge* | Status e prioridade |
+| Busca global no cabeçalho | Clientes e processos (atalho `/`) |
 | Diálogo de confirmação | Exclusões e ações irreversíveis |
 | *Toast* | Confirmação de sucesso/erro |
 

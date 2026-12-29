@@ -1,12 +1,12 @@
 # Plano de Implantação
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
 
 ## 1. Ambientes
 
 | Ambiente | Finalidade | Infraestrutura |
 |---|---|---|
-| Local | Desenvolvimento | Docker Compose (PostgreSQL) + aplicação na IDE |
+| Local | Desenvolvimento | Docker Compose (PostgreSQL) + aplicação na IDE, ou banco e API em contêineres (`--profile api`); frontend com `ng serve` e proxy para a API |
 | CI | Testes automatizados | GitHub Actions + Testcontainers |
 | Demonstração | Apresentação à banca e validação com usuários | *Provedor a definir*; plano B: Docker Compose local |
 
@@ -24,15 +24,17 @@ Navegador ──HTTPS──► [Proxy reverso / TLS] ──► [Backend Spring B
 
 | Artefato | Como é gerado |
 |---|---|
-| Imagem Docker do backend | `Dockerfile` multi-stage (build Maven + JRE 25) |
-| Frontend | Build estático do framework escolhido |
-| `docker-compose.yml` | Sobe banco, backend e frontend juntos (demonstração local) |
+| Imagem Docker do backend | `Dockerfile` multi-stage (build com `eclipse-temurin:25-jdk`, execução com `eclipse-temurin:25-jre`, usuário sem privilégios, porta 8080) — **pronto** |
+| Frontend | Build estático do Angular (`ng build`), no repositório `tcc-frontend-ads-ifba` |
+| `docker/docker-compose.yml` | Hoje sobe o banco e, com `--profile api`, a API (`juridora-api`); o frontend ainda não entra no Compose |
 | Migrações | Executadas pelo Flyway na inicialização (ou etapa separada com usuário `app_owner`) |
 
 ## 4. Configuração
 
 - Configuração por **variáveis de ambiente** (12-factor); nada sensível no repositório.
-- Perfis Spring: `local`, `test`, `demo`.
+- Perfis Spring: existe só o `local` (os testes configuram o banco pelo `TestcontainersConfiguration`). Sem perfil (produção), o Swagger UI e o `/v3/api-docs` ficam desligados; o perfil `local` os liga. Um perfil `demo` próprio não existe.
+- Chaves do JWT fixas (`JWT_CHAVE_PRIVADA`/`JWT_CHAVE_PUBLICA`): sem elas, cada reinício gera um par novo e derruba as sessões.
+- Armazenamento dos documentos e pacotes: disco com volume persistente ou S3 (`JURIDORA_ARMAZENAMENTO`).
 - HTTPS obrigatório fora do ambiente local.
 - Aplicação conecta ao banco com usuário **sem `BYPASSRLS`**.
 

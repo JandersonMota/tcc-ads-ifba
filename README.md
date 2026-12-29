@@ -92,7 +92,7 @@ TCC
 | Item | Tecnologia | Situação |
 |---|---|---|
 | Linguagem | [Java 25 (LTS)](https://www.oracle.com/br/java/technologies/downloads/#jdk25-windows) | ✅ Definido |
-| Build e dependências | [Maven 3.10.2](https://maven.apache.org/download.cgi) | ✅ Definido |
+| Build e dependências | [Maven 3.10.3](https://maven.apache.org/download.cgi) | ✅ Definido |
 | IDE | [IntelliJ IDEA](https://www.jetbrains.com/idea/download/?section=windows) | ✅ Definido |
 | Banco de dados | PostgreSQL 18 | ✅ Definido |
 | Migrações de banco | Flyway | ✅ Definido |
@@ -103,8 +103,9 @@ TCC
 | Documentação da API | SpringDoc OpenAPI 3.2.1 (Swagger UI) | ✅ Definido |
 | Observabilidade | Spring Boot Actuator | ✅ Definido |
 | Testes | JUnit 6, Testcontainers 2, Spring Modulith Test / ArchUnit | ✅ Definido (ArchUnit 1.5.1 vem pelo Spring Modulith; regras de camadas em `CamadasTest`) |
+| Armazenamento de arquivos | Disco local ou S3 (AWS SDK v2; AWS S3, MinIO, R2) | ✅ Implementado ([ADR-017](doc-mvp/04-arquitetura-e-design-tecnico/adrs.md#adr-017)) |
 | Containers | Docker | ✅ Definido |
-| Frontend | Angular 22 + Angular Material (SCSS) | ✅ Decidido em 04/12/2026 (repositório `tcc-frontend-ads-ifba`) |
+| Frontend | Angular 22 + Angular Material (SCSS) | ✅ Implementado (repositório `tcc-frontend-ads-ifba`; testes com Vitest, cliente da API gerado do OpenAPI) |
 
 # 📌 MVP
 ## Fluxo de utilização de um escritório
@@ -165,7 +166,7 @@ Estratégia adotada: **schema compartilhado + coluna `tenant_id`**.
 
 Regras:
 - Toda tabela de negócio possui a coluna `tenant_id`.
-- Filtro na aplicação (Hibernate `@TenantId` / `@Filter`).
+- Filtro na aplicação (Hibernate `@TenantId`).
 - **Row-Level Security (RLS) do PostgreSQL** como segunda camada de defesa.
 - O tenant é obtido **sempre do token JWT** do usuário autenticado, nunca de parâmetro, header ou corpo da requisição.
 
@@ -176,14 +177,14 @@ Requisição → JWT → tenant_id → Filtro da aplicação → RLS no PostgreS
 Assim, mesmo que um desenvolvedor esqueça um `WHERE tenant_id = ?`, o banco impede o acesso a dados de outro escritório.
 
 ## Escopo
-As funcionalidades do MVP são classificadas em **obrigatórias** (necessárias para demonstrar a proposta do TCC) e **desejáveis** (implementadas se houver prazo disponível).
+As funcionalidades do MVP são classificadas em **obrigatórias** (necessárias para demonstrar a proposta do TCC) e **desejáveis** (implementadas se houver prazo disponível). **Situação em 28/12/2026: todas, obrigatórias e desejáveis, estão implementadas no backend e têm tela no frontend.**
 
 | Área | Obrigatórias | Desejáveis |
 |---|---|---|
-| 🔐 Segurança | Cadastro/login, usuários, escritórios/tenants, grupos, permissões, controle de acesso, isolamento entre escritórios, auditoria básica | — |
-| ⚖️ Jurídico | Clientes, processos, partes, movimentações | — |
+| 🔐 Segurança | Cadastro/login, usuários, escritórios/tenants, grupos, permissões, controle de acesso, isolamento entre escritórios, auditoria básica | Permissões individuais por usuário |
+| ⚖️ Jurídico | Clientes, processos, partes, movimentações | Prazos e audiências |
 | 📋 Operacional | Atividades, delegação para usuários, status | Equipes (delegação para equipes), comentários, histórico |
-| 💰 Financeiro | Honorários, receitas, despesas, contas a receber, contas a pagar, pagamentos (baixa de contas) | Contratos, categorias, centros de custo, relatórios básicos |
+| 💰 Financeiro | Honorários, receitas, despesas, contas a receber, contas a pagar, pagamentos (baixa de contas) | Contratos, categorias, centros de custo, parcelamentos, relatórios básicos |
 | 📊 Dashboard | Indicadores básicos | — |
 | 📁 Outros | — | Documentos, notificações, exportação/backup dos dados do escritório |
 
@@ -235,6 +236,9 @@ Usuário com permissão → Criar processo → PERMITIDO
 ## Testes de arquitetura
 - Verificação das fronteiras entre módulos com **Spring Modulith** (complementado por **ArchUnit** quando necessário).
 - Garante que nenhum módulo acesse o `dominio` ou o `adaptador` interno de outro módulo.
+
+## Testes do frontend
+Componentes e fluxos com **Vitest** (`ng test`). Testes de ponta a ponta (E2E) no navegador ainda não existem.
 
 # 📌 Roadmap futuro
 - integração real com todos os tribunais;
@@ -302,9 +306,9 @@ E irá evoluir posteriormente para microserviços quando houver uma justificativ
 │  │   Processo    │ │   Atividade   │ │  Financeiro   │ │   Documento   │  │
 │  └───────────────┘ └───────────────┘ └───────────────┘ └───────────────┘  │
 │                                                                           │
-│  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐                    │
-│  │  Notificação  │ │   Auditoria   │ │ Portabilidade │                    │
-│  └───────────────┘ └───────────────┘ └───────────────┘                    │
+│  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ ┌───────────────┐  │
+│  │  Notificação  │ │   Auditoria   │ │ Portabilidade │ │    Painel     │  │
+│  └───────────────┘ └───────────────┘ └───────────────┘ └───────────────┘  │
 │                                                                           │
 │  Adaptadores de saída: persistência, e-mail, tribunais e storage          │
 └───────────────┬───────────────────────────────────────┬───────────────────┘
@@ -317,6 +321,7 @@ E irá evoluir posteriormente para microserviços quando houver uma justificativ
 
 Observações sobre o diagrama:
 - Não existe uma camada "API / BFF" separada: na arquitetura hexagonal, os controllers REST são **adaptadores de entrada dentro de cada módulo** (`adaptador/entrada/web`).
+- No MVP, só o Storage está implementado (disco ou S3, para documentos e pacotes de backup/exportação). E-mail API e Judicial APIs são evolução futura.
 - E-mail API, Judicial APIs e Storage são acessados pelo **monólito**, por meio de adaptadores de saída, e não pelo banco de dados.
 
 O ponto principal é:
@@ -335,7 +340,7 @@ Essa regra é o que torna viável a futura extração para microserviços.
 - **Eventos de domínio**: para efeitos colaterais, como `notificacao` e `auditoria`.
 
 ```
-Atividade  ──(AtividadeDelegadaEvent)──► Notificação
+Atividade  ──(AtividadeDelegadaEvent)──► Notificação e Auditoria
 Financeiro ──(PagamentoRegistradoEvent)──► Auditoria
 ```
 
@@ -347,26 +352,29 @@ Aplicar a mesma estrutura completa em todos os módulos geraria excesso de códi
 | Módulo | Abordagem |
 |---|---|
 | `autorizacao`, `escritorio`, `atividade`, `processo`, `financeiro` | DDD tático completo (agregados, invariantes, portas e adaptadores) |
-| `cliente`, categorias, `portabilidade` | Estrutura simplificada (mais próxima de CRUD) |
+| `identidade`, `cliente`, `documento`, `notificacao`, `auditoria`, `portabilidade` | Estrutura simplificada (mais próxima de CRUD) |
 | `painel` | Só leitura (dashboard, HU26): caso de uso e controller sobre as APIs públicas dos outros módulos, sem domínio nem tabelas |
 
 ## Frontend
+Código no repositório [tcc-frontend-ads-ifba](https://github.com/JandersonMota/tcc-frontend-ads-ifba).
 ```
-src/
-├── nucleo
-├── compartilhado
-├── autenticacao
-├── painel (dashboard)
+src/app/
+├── api              (cliente da API, gerado do OpenAPI)
+├── nucleo           (sessão, HTTP, guards e layout: menu, busca global, atalhos)
+├── compartilhado    (rótulos, formatos, validadores, documentos)
+├── autenticacao     (entrar e criar conta)
+├── painel           (dashboard)
+├── agenda           (prazos e audiências)
 ├── clientes
 ├── processos
 ├── atividades
-├── financeiro
-├── documentos
+├── financeiro       (contas, honorários, contratos, caixa, relatórios)
 ├── notificacoes
-├── usuarios
-├── permissoes
-└── configuracoes
+├── perfil
+└── configuracoes    (escritório, usuários, grupos e permissões, equipes,
+                      categorias e centros de custo, auditoria, dados)
 ```
+Os documentos não têm pasta de tela própria: são uma aba na ficha do cliente, do processo, da atividade e do contrato.
 
 ## Backend
 Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/tcc-backend-ads-ifba), gerado pelo Spring Initializr (Group `br.com.juridora`, Artifact `juridora-api`, Package name `br.com.juridora`, Jar, YAML). A classe principal `JuridoraApiApplication` fica no pacote raiz, e cada subpacote direto é um módulo do Spring Modulith.
@@ -374,8 +382,10 @@ Código no repositório [tcc-backend-ads-ifba](https://github.com/JandersonMota/
 src/main/java/br/com/juridora
 │
 ├── compartilhado
+│   ├── armazenamento
 │   ├── dominio
 │   ├── excecao
+│   ├── exportacao
 │   └── infraestrutura
 │
 ├── identidade
@@ -393,7 +403,8 @@ src/main/java/br/com/juridora
 ├── autorizacao
 │   ├── dominio
 │   ├── aplicacao
-│   └── adaptador
+│   ├── adaptador
+│   └── configuracao
 │
 ├── cliente
 │   ├── dominio
@@ -434,7 +445,12 @@ src/main/java/br/com/juridora
 │   ├── aplicacao
 │   └── adaptador
 │
-└── portabilidade
+├── portabilidade
+│   ├── dominio
+│   ├── aplicacao
+│   └── adaptador
+│
+└── painel
     ├── aplicacao
     └── adaptador
 ```
@@ -457,7 +473,8 @@ processo
 │
 ├── adaptador
 │   ├── entrada
-│   │   └── web
+│   │   ├── web
+│   │   └── evento
 │   └── saida
 │       └── persistencia
 │
@@ -502,11 +519,13 @@ Motivos:
 
 O banco não é criado automaticamente pelo Hibernate em produção e sim com **Flyway**. As migrações também criam as **políticas de RLS** das tabelas de negócio.
 ```
-V1__criar_escritorio.sql
-V2__criar_usuario.sql
-V3__criar_cliente.sql
-V4__criar_processo.sql
+V1__criar_event_publication.sql
+V2__criar_escritorio.sql
+V3__criar_usuario.sql
+...
+V31__chaves_por_tenant_e_rls_do_escritorio.sql
 ```
+Lista completa das 31 migrações: [Modelo de Dados](doc-mvp/04-arquitetura-e-design-tecnico/modelo-de-dados.md#4-ordem-prevista-das-migrações).
 
 ## Auditoria
 - Implementada pelo módulo `auditoria` como **listener de eventos de domínio** publicados pelos demais módulos (mesmo mecanismo da seção [Comunicação entre módulos](#comunicação-entre-módulos)).
@@ -520,12 +539,13 @@ V4__criar_processo.sql
 | `acao` | Ação executada (criação, alteração, exclusão etc.) |
 | `entidade` / `entidade_id` | Entidade afetada e seu identificador |
 | `ocorrido_em` | Data/hora da operação |
-| `dados_alterados` | Dados alterados (JSONB) |
+| `dados_alterados` | Valores antes e depois (JSONB) |
 
 ## Backup e portabilidade de dados
 O backup oferecido pelo sistema refere-se aos **dados do escritório** (todos os registros do seu `tenant_id`), e não ao banco de dados inteiro.
 
 - **Backup completo do escritório**: em schema compartilhado, consiste na extração de todos os registros com o `tenant_id` do escritório. Por isso, backup e exportação são unificados em um único módulo: **`portabilidade`**.
 - **Exportação de dados**: utiliza o mesmo módulo, permitindo exportar o conjunto completo ou parte dos dados do escritório.
-- O acesso é restrito a usuários com a permissão correspondente (por exemplo, o proprietário do escritório).
+- O acesso é exclusivo do **proprietário** do escritório: não há permissão que o libere a outro usuário.
+- O pacote é um ZIP gerado em segundo plano e disponível por 7 dias (backup em JSON com os arquivos dos documentos; exportação em CSV ou JSON).
 - **Backup da infraestrutura** (banco inteiro, com todos os escritórios) é responsabilidade operacional (`pg_dump`, snapshot), não é um módulo de negócio e não fica disponível aos usuários do sistema.

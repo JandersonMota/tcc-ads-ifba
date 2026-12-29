@@ -1,6 +1,6 @@
 # Plano do Projeto (MVP – TCC)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 ## 1. Identificação
 
@@ -12,7 +12,7 @@
 | Autor | Janderson de Jesus Teixeira Mota |
 | Orientador | Professor João Manoel Andrade Moreira |
 | Coordenador do curso | Professor Bruno dos Santos Silva |
-| Repositórios | `tcc-ads-ifba` (documentação) e `tcc-backend-ads-ifba` (backend), no GitHub |
+| Repositórios | `tcc-ads-ifba` (documentação), `tcc-backend-ads-ifba` (backend) e `tcc-frontend-ads-ifba` (frontend), no GitHub |
 | Período | *a definir conforme calendário acadêmico* |
 
 ## 2. Objetivo e escopo
@@ -60,7 +60,7 @@ O frontend de cada funcionalidade é desenvolvido na mesma fase do backend corre
 | Recurso | Descrição |
 |---|---|
 | Pessoas | Autor (Janderson de Jesus Teixeira Mota: desenvolvimento e documentação); orientador (Professor João Manoel Andrade Moreira) |
-| Ferramentas | Java 25, Maven 3.10.2, IntelliJ IDEA, Docker, PostgreSQL 18, Git/GitHub |
+| Ferramentas | Java 25, Maven 3.10.3, IntelliJ IDEA, Docker, PostgreSQL 18, Angular 22, Git/GitHub |
 | Custos | Hospedagem da demonstração *(a definir; preferir plano gratuito ou execução local)* |
 
 ## 7. Comunicação e acompanhamento

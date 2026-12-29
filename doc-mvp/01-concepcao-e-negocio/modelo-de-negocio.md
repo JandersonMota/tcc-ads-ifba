@@ -1,6 +1,6 @@
 # Modelo de Negócio (contexto do MVP)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.2 · **Atualizado em:** 15/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.2 · **Atualizado em:** 17/12/2026
 
 ## 1. Tipo de negócio
 
@@ -49,7 +49,7 @@ Princípio: **o Free faz o trabalho; o Pago automatiza, escala e colabora.**
 | Criar, editar, concluir, cancelar e reabrir atividades | Recorrência |
 | Prazo, prioridade e status | Modelos e checklists |
 | Vínculo com processo ou cliente | Fluxos e automações |
-| Delegação para outro usuário do escritório | Delegação para equipes |
+| Delegação para outro usuário do escritório e para equipes (HU28; no MVP só existe o Free, então as desejáveis entraram nele) | Delegação automática por regras |
 | Listagem e filtros (abertas, atrasadas) | Relatórios de produtividade e notificações por e-mail |
 
 ### 3.3 Recursos essenciais
@@ -60,21 +60,21 @@ Princípio: **o Free faz o trabalho; o Pago automatiza, escala e colabora.**
 | Financeiro núcleo (contas a pagar/receber, honorários) | Relatórios financeiros avançados |
 | Dashboard com indicadores principais | Documentos e armazenamento ampliados |
 | Usuários, grupos e permissões (modelo completo) | Backup ampliado |
-| Auditoria básica (retenção de 90 dias) *(Proposta)* | Auditoria avançada e retenção longa |
-| Exportação dos próprios dados | Notificações externas, API/Webhooks, SSO |
+| Auditoria básica (sem limite de retenção no MVP: os registros não são apagados) | Auditoria avançada e retenção configurável |
+| Exportação e backup dos próprios dados; documentos até 1 GB; notificações no sistema | Notificações externas (e-mail, WhatsApp), API/Webhooks, SSO |
 
 ### 3.4 Comportamento ao atingir um limite
 
 - Bloqueia apenas a **criação** de novos usuários, clientes ou processos; leitura, edição e desativação continuam liberados.
 - A **exportação** dos dados do escritório é sempre permitida (LGPD e portabilidade).
-- Ao chegar a **80%** do limite, o sistema exibe um aviso. *(Proposta)*
+- Ao chegar a **80%** do limite, o sistema exibe um aviso (implementado no frontend, nas listas de clientes e de processos).
 
 ### 3.5 Aplicação no MVP
 
 Os limites são **modelados e aplicados** no MVP, sem cobrança:
 
-- `Plano` / `LimitesDoPlano` no módulo `escritorio`, com valores vindos de configuração (seed Flyway ou `application.yml`), nunca fixos no código.
-- Verificação de domínio na criação de usuário, cliente e processo ativo, com contagem sempre filtrada pelo `tenant_id` do token; ao exceder, `LimiteDoPlanoExcedidoException`.
+- `Plano` / `LimitesDoPlano` no módulo `escritorio`, com valores de `juridora.planos.free` no `application.yaml` (2 usuários ativos, 50 clientes, 50 processos, 1 GB de documentos), nunca fixos no código.
+- Verificação na criação (e na reativação de usuário), com contagem filtrada pelo `tenant_id` do token sob uma trava consultiva por escritório, para duas criações simultâneas não passarem juntas; ao exceder, `422` `/problemas/limite-do-plano` (`LimiteDeUsuariosAtingidoException`, `LimiteDeClientesAtingidoException`, `LimiteDeProcessosAtingidoException`, `LimiteDeArmazenamentoAtingidoException`).
 - Fora do MVP: assinatura, pagamento, upgrade/downgrade.
 
 Como os valores são configuráveis, é possível reduzir o limite na demonstração para exibir o bloqueio ao vivo.

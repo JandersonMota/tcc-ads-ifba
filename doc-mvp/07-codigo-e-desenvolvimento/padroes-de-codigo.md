@@ -1,6 +1,6 @@
 # Padrões de Código
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 18/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 Regras de arquitetura detalhadas (com exemplos de código): [README do repositório](../../README.md) e [Documento de Arquitetura](../04-arquitetura-e-design-tecnico/documento-de-arquitetura.md).
 
@@ -29,7 +29,7 @@ Use o [Glossário](../01-concepcao-e-negocio/glossario.md) para manter os nomes 
 - Sem `null` em retornos de busca: usar `Optional`.
 - Valores monetários com `BigDecimal` (nunca `double`).
 - Datas com `java.time` (`LocalDate`, `Instant`, `OffsetDateTime`).
-- Exceções de negócio específicas (ex.: `NumeroCnjDuplicadoException`), traduzidas para Problem Details em um `@RestControllerAdvice`.
+- Exceções de negócio específicas (ex.: `NumeroCnjJaCadastradoException`), traduzidas para Problem Details em um `@RestControllerAdvice`.
 - Formatação padrão do IntelliJ; imports sem curinga.
 
 ## 3. Nomenclatura
@@ -45,8 +45,8 @@ Use o [Glossário](../01-concepcao-e-negocio/glossario.md) para manter os nomes 
 | DTO web | Ação + recurso + `Request`/`Response` | `CriarClienteRequest` |
 | API pública do módulo | Módulo + `Api` | `ClienteApi` |
 | Evento | Fato no passado + `Event` | `PagamentoRegistradoEvent` |
-| Teste unitário / integração | `*Test` / `*IT` | `AtividadeTest`, `ClienteIsolamentoIT` |
-| Migração | `V{n}__descricao.sql` | `V3__criar_cliente.sql` |
+| Teste unitário / integração | `*Test` / `*IT` | `AtividadeTest`, `ClientesIT` |
+| Migração | `V{n}__descricao.sql` | `V10__criar_cliente.sql` |
 
 ## 4. Regras obrigatórias (resumo)
 
@@ -57,11 +57,15 @@ Use o [Glossário](../01-concepcao-e-negocio/glossario.md) para manter os nomes 
 5. Controller chama caso de uso, nunca repositório.
 6. Efeitos colaterais entre módulos por eventos.
 7. Schema somente via Flyway.
+8. Todo endpoint declara `@PreAuthorize` com permissão do catálogo (ou `hasRole('PROPRIETARIO')`, `isAuthenticated()`, `permitAll()`), cobrado pelo `ControleDeAcessoTest`.
+9. Uma permissão por ação (`RECURSO_ACAO`); permissão nova entra no enum `Permissao` do backend e no `permissoes.ts` do frontend.
+10. Records de resposta: todo campo obrigatório na especificação OpenAPI, e o que pode vir nulo leva `@Nullable` (JSpecify); endpoint de criação declara `@ResponseStatus(CREATED)`.
 
 ## 5. SQL
 
 - Nomes de tabelas e colunas em `snake_case`.
 - Chaves únicas de negócio incluem `tenant_id`. Exceção: `usuario.email`, único na plataforma (login).
+- Chave estrangeira entre tabelas do mesmo módulo inclui o tenant: `(tenant_id, x_id) REFERENCES pai (tenant_id, id)` (V31).
 - Evitar consultas nativas; quando necessárias, lembrar que só o RLS as protege.
 
 ## 6. Testes
