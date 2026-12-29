@@ -1,6 +1,6 @@
 # Backlog do Produto
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Critérios de aceitação em Dado/Quando/Então. Estimativas em pontos (1, 2, 3, 5, 8) são **propostas** para planejamento.
 
@@ -74,7 +74,7 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 **HU06 – Critérios de aceitação**
 - Dado credenciais válidas, quando faço login, então recebo um token contendo meu `tenant_id`.
 - Dado senha incorreta ou usuário desativado, então o acesso é negado sem indicar qual dado está errado.
-- Dado várias tentativas falhas seguidas, então novas tentativas são bloqueadas temporariamente.
+- Dado várias tentativas falhas seguidas, então novas tentativas são bloqueadas temporariamente (5 falhas do mesmo e-mail em 15 minutos bloqueiam por 15 minutos).
 
 **HU07 – Critérios de aceitação**
 - Dado um token válido, quando saio do sistema, então o token deixa de ser aceito em qualquer rota, mesmo antes de expirar.
@@ -98,12 +98,12 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 
 **HU09 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; aprovados pelo autor em 24/11/2026, com grupos padrão renomeáveis e excluíveis)*
 - Dado que sou o proprietário, quando crio um grupo com nome e permissões do catálogo, então ele passa a existir no meu escritório e quem for colocado nele recebe essas permissões ao entrar; nome repetido no escritório (sem diferenciar maiúsculas) → `409`; permissão fora do catálogo → `400`.
-- Dado um grupo padrão ou personalizado, quando substituo as suas permissões, então os usuários do grupo recebem as novas no próximo login; o grupo Proprietário mantém todas as permissões (`422`). Grupos padrão e personalizados podem ser renomeados, menos o Proprietário (`422`).
+- Dado um grupo padrão ou personalizado, quando substituo as suas permissões, então os usuários do grupo recebem as novas na próxima renovação da sessão (em até 15 minutos) ou no próximo login; o grupo Proprietário mantém todas as permissões (`422`). Grupos padrão e personalizados podem ser renomeados, menos o Proprietário (`422`).
 - Dado um grupo padrão ou personalizado sem usuários, quando o excluo, então ele deixa de existir; grupo com usuários, inclusive desativados, não é excluído (`422`, RN07), e o Proprietário nunca é excluído (`422`).
 - Gerenciar grupos exige `USUARIO_PERMISSOES_CONFIGURAR` (até 16/12/2026, só o proprietário); sem ela, `403`, mesmo com todas as outras (RN05). Quem a tem sem ser o proprietário só dá ou tira permissões que tem (`403`). Grupo de outro escritório → `404`.
 
 **HU10 – Critérios de aceitação** *(escritos na implementação, porque o backlog só tinha a história; decisões do autor em 26/11/2026: troca com `USUARIO_GERENCIAR`, efeito no próximo login e grupo Proprietário reservado ao dono; desde a V30, a troca tem a permissão própria `USUARIO_GRUPO_TROCAR`)*
-- Dado um usuário do meu escritório, quando o coloco em outro grupo, então ele recebe as permissões desse grupo a partir do próximo login. Escolher o grupo atual não é erro.
+- Dado um usuário do meu escritório, quando o coloco em outro grupo, então ele recebe as permissões desse grupo na próxima renovação da sessão (em até 15 minutos) ou no próximo login. Escolher o grupo atual não é erro.
 - Grupo que não é do escritório, ou ausente → `400`; usuário de outro escritório → `404`.
 - O grupo Proprietário é reservado ao dono: o proprietário não sai dele, e nenhum outro usuário entra nele, nem na troca nem no cadastro (`422`).
 - Quem tem `USUARIO_GRUPO_TROCAR` troca o grupo dos outros, mas não o próprio (`422`); sem a permissão → `403`.
@@ -297,7 +297,7 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 **HU30 – Critérios de aceitação** *(escritos na implementação; decisões do autor em 02/12/2026: vale no próximo login e exceção redundante aceita e guardada)*
 - Quem tem `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário) concede e revoga permissões individuais de um usuário, só as que tem (`403`) e nunca as próprias (`422`); sem ela, `403`. Informo as concedidas e as revogadas, cada uma o conjunto inteiro (`[]` limpa).
 - Permissões efetivas = as do grupo + as concedidas − as revogadas (RN06). A permissão revogada responde `403` mesmo com o grupo permitindo (CT24); a concedida libera a rota.
-- A mudança vale no próximo login do usuário (até 15 minutos com o token atual), como a troca de grupo.
+- A mudança vale na próxima renovação da sessão (em até 15 minutos) ou no próximo login do usuário, como a troca de grupo.
 - Concedida que o grupo já dá ou revogada que ele não dá é aceita e guardada, e continua valendo se o grupo mudar. A mesma permissão nas duas listas, permissão desconhecida ou lista ausente → `400`.
 - O proprietário não recebe exceções (`422`): tem sempre todas as permissões (RN04).
 - Vejo, para um usuário, as permissões do grupo, as concedidas, as revogadas e as efetivas. O perfil (`GET /api/perfil`) e o token trazem as efetivas.
@@ -364,4 +364,4 @@ Formato das histórias: *Como [perfil], quero [ação] para [benefício].* Crit�
 
 ## 4. Fora do escopo do MVP
 
-MFA/2FA, recuperação de senha por e-mail, assinaturas e planos pagos, integrações judiciais e consulta automática, calendário, pesquisa global, versionamento de documentos, notificações por e-mail/WhatsApp/Telegram com preferências, API pública, webhooks, SSO, auditoria avançada, IA.
+MFA/2FA, assinaturas e planos pagos, integrações judiciais e consulta automática, troca e recuperação de senha, calendário mensal (há a Agenda em lista, com os vencidos e os próximos 7 dias), pesquisa em todos os dados (a busca do cabeçalho cobre clientes e processos), versionamento de documentos, notificações por e-mail/WhatsApp/Telegram com preferências, API pública, webhooks, SSO, auditoria avançada, IA.

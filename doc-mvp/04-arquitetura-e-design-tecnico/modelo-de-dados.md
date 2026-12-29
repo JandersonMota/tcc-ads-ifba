@@ -1,6 +1,6 @@
 # Modelo de Dados
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 (modelo lógico, a refinar na implementação) · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** v1.0 (alinhado às migrações V1 a V31) · **Atualizado em:** 28/12/2026
 
 ## 1. Regras gerais
 
@@ -50,7 +50,7 @@
 
 `──<` = um para muitos. IDs de outros módulos (ex.: `cliente_id` em `processo_cliente`) não têm FK.
 
-> Nomes técnicos permanecem em inglês: a coluna de isolamento `tenant_id`, as colunas de controle (`created_at`, `updated_at`, `created_by`) e a tabela `event_publication`, gerenciada pelo Spring Modulith.
+> Nomes técnicos permanecem em inglês: a coluna de isolamento `tenant_id`, as colunas de controle (`created_at`, `updated_at`, `created_by`) e as tabelas `event_publication` e `event_publication_archive`, do Spring Modulith (a de arquivo fica vazia, porque as publicações entregues são apagadas).
 
 ## 3. Tabelas
 
@@ -73,7 +73,7 @@
 | grupo_id | UUID | grupo do usuário |
 | nome | VARCHAR(200) | |
 | email | VARCHAR(254) | único na plataforma (login) |
-| senha_hash | VARCHAR(255) | BCrypt/Argon2 |
+| senha_hash | VARCHAR(255) | BCrypt (com o prefixo `{bcrypt}`) |
 | proprietario | BOOLEAN | único `true` por tenant (`ux_usuario_proprietario`, índice parcial) |
 | ativo | BOOLEAN | desativado não autentica (RN08) |
 | sessoes_validas_desde | TIMESTAMPTZ | nulo; tokens com `iat` anterior são recusados (HU08) |
@@ -202,7 +202,7 @@ Movimentações (HU16, `V13__criar_movimentacao.sql`): `movimentacao` é um agre
 | parcelamento | id, tenant_id, tipo (`RECEBER`/`PAGAR`), descricao `VARCHAR(490)`, valor_total `NUMERIC(15,2)` (> 0), quantidade `SMALLINT` (2 a 120), primeiro_vencimento `DATE` — **implementada (HU31)**; `conta_receber` e `conta_pagar` ganham `parcelamento_id` (FK) e `parcela` (número) |
 | contrato | id, tenant_id, cliente_id (obrigatório), processo_id (opcional), objeto `VARCHAR(500)`, valor `NUMERIC(15,2)` (> 0), inicio `DATE`, fim `DATE` (opcional, não antes do início), status (`VIGENTE`/`ENCERRADO`/`CANCELADO`) — **implementada (HU31)**; `honorario` ganha `contrato_id` (FK, opcional) |
 
-`V16__criar_honorario.sql` (HU22): cliente e processo obrigatórios, sem chave estrangeira (outros módulos); `CHECK` do tipo, do valor maior que zero e da descrição não vazia; índices `(tenant_id, created_at DESC)`, `(tenant_id, cliente_id)` e `(tenant_id, processo_id)`; RLS. Quem registrou e quando vêm de `created_by`/`created_at`. Cliente e processo com honorário não são excluídos (portas `VinculosFinanceirosDoCliente` e `VinculosFinanceirosDoProcesso`, implementadas pelo `financeiro`). As demais tabelas do financeiro vêm nas próximas migrações, uma por história.
+`V16__criar_honorario.sql` (HU22): cliente e processo obrigatórios, sem chave estrangeira (outros módulos); `CHECK` do tipo, do valor maior que zero e da descrição não vazia; índices `(tenant_id, created_at DESC)`, `(tenant_id, cliente_id)` e `(tenant_id, processo_id)`; RLS. Quem registrou e quando vêm de `created_by`/`created_at`. Cliente e processo com honorário não são excluídos (portas `VinculosFinanceirosDoCliente` e `VinculosFinanceirosDoProcesso`, implementadas pelo `financeiro`). As demais tabelas do financeiro vieram nas migrações seguintes, uma por história.
 
 `V17__criar_contas.sql` (HU23): `conta_receber` e `conta_pagar` em tabelas distintas (a superclasse `Conta` é `@MappedSuperclass`). O cliente fica sem chave estrangeira (outro módulo); o honorário, do próprio módulo, tem chave estrangeira sem cascata. `CHECK` do status, do valor maior que zero e dos textos não vazios; índices `(tenant_id, vencimento, status)` nas duas, e `(tenant_id, cliente_id)` e `(tenant_id, honorario_id)` nas contas a receber; RLS nas duas. Só `ABERTA`, `PAGA` e `CANCELADA` são gravados: `ATRASADA` é calculada na leitura (aberta com vencimento antes de hoje, RN18), sem rotina noturna. Cliente com conta a receber não é excluído (`VinculosFinanceirosDoCliente.possuiContasAReceber`).
 
@@ -268,7 +268,7 @@ Movimentações (HU16, `V13__criar_movimentacao.sql`): `movimentacao` é um agre
 | tenant_id | UUID (DEFAULT do tenant da transação) |
 | usuario_id | UUID (nulo só no cadastro público do escritório) |
 | acao | VARCHAR(30) (fato: `GRUPO_RENOMEADO`, `USUARIO_DESATIVADO`...) |
-| entidade / entidade_id | VARCHAR(60) (`ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`) / UUID |
+| entidade / entidade_id | VARCHAR(60) (as 17 de `EntidadeAuditada`: `ESCRITORIO`, `USUARIO`, `GRUPO`, `CLIENTE`, `PROCESSO`, `ATIVIDADE`, `EQUIPE`, `HONORARIO`, `CONTA_RECEBER`, `CONTA_PAGAR`, `RECEITA`, `DESPESA`, `CATEGORIA`, `CENTRO_CUSTO`, `CONTRATO`, `DOCUMENTO`, `PORTABILIDADE`) / UUID |
 | ocorrido_em | TIMESTAMPTZ |
 | dados_alterados | JSONB (`{"antes": {...}, "depois": {...}}`) |
 

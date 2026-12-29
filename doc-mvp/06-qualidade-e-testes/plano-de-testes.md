@@ -1,6 +1,6 @@
 # Plano de Testes
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 ## 1. Objetivo
 
@@ -16,8 +16,8 @@ Garantir que o MVP cumpre os requisitos e, principalmente, **comprovar o isolame
 | Isolamento multi-tenant | Filtro `@TenantId` **e** RLS | Testcontainers | Local e CI |
 | Arquitetura | Fronteiras entre módulos e camadas | Spring Modulith (`ApplicationModules.verify()`), ArchUnit | Local e CI |
 | Frontend | Componentes e fluxos | Vitest (`ng test`, padrão do Angular 22) | Local e CI |
-| Ponta a ponta (E2E) | Fluxo principal do MVP no navegador | *a definir* (ex.: Playwright) | Antes de cada entrega |
-| Usabilidade | Facilidade de uso | Teste moderado com 2–3 advogados | Fim das fases 2 e 4 |
+| Ponta a ponta (E2E) | Fluxo principal do MVP no navegador | *a definir* (ex.: Playwright) — **ainda não implementado** | Antes de cada entrega |
+| Usabilidade | Facilidade de uso | Teste moderado com 2–3 advogados — **ainda não realizado** | Antes da defesa |
 
 Não usar H2 ou banco em memória: RLS e tipos do PostgreSQL só são testados no PostgreSQL real.
 
@@ -30,7 +30,7 @@ As versões das ferramentas são as gerenciadas pelo Spring Boot 4.2.0. O projet
 - `DocumentacaoApiIT` e `NomesDosEsquemasTest`: a especificação OpenAPI que gera o cliente TypeScript do frontend.
 - Um `*IT` por funcionalidade (clientes, processos, atividades, financeiro, documentos, notificações, portabilidade etc.), com o apoio do `ApoioApi`.
 
-Em 17/12/2026: 57 classes `*Test` e 46 `*IT`, com cerca de 370 testes, e 97% das instruções cobertas no relatório do JaCoCo.
+Última execução completa do backend (17/12/2026): 58 classes `*Test` (415 testes) e 46 `*IT` (380 testes), 795 no total, sem falhas, com 97,3% das instruções e 97,0% das linhas cobertas no relatório do JaCoCo. O frontend tem 49 arquivos `*.spec.ts`, com 226 casos (contagem no código em 28/12/2026); a cobertura dele não é medida.
 
 Testes de integração usam o sufixo `*IT` e são executados pelo Failsafe na fase `verify`. Os unitários usam `*Test` e são executados pelo Surefire. As duas suítes rodam no `./mvnw verify` e no CI. A imagem do PostgreSQL é fixada em `postgres:18`, a mesma usada no ambiente local, em vez de `postgres:latest`, para que os testes sejam reprodutíveis.
 
@@ -53,7 +53,7 @@ Testes de integração usam o sufixo `*IT` e são executados pelo Failsafe na fa
 - Todos os critérios de aceitação das histórias obrigatórias verificados.
 - `ApplicationModules.verify()` passando.
 - Sem defeitos de severidade crítica ou alta abertos.
-- Cobertura de linhas ≥ 70% nos módulos de DDD completo *(meta proposta, medida com JaCoCo)*.
+- Cobertura de linhas ≥ 70% nos módulos de DDD completo *(meta proposta, medida com JaCoCo; o build não reprova abaixo dela)*.
 
 ## 5. Ambiente de teste
 

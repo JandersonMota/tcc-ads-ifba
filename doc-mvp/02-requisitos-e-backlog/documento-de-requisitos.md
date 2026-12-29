@@ -1,6 +1,6 @@
 # Documento de Requisitos (Especificação do MVP)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 > **Fontes:** [`README.md`](../../README.md) (seção Escopo)
 
 ## 1. Convenções
@@ -83,7 +83,7 @@
 |---|---|---|---|
 | RNF01 | Segurança | Isolamento multi-tenant em duas camadas: filtro Hibernate `@TenantId` e RLS do PostgreSQL | README |
 | RNF02 | Segurança | `tenant_id` obtido somente do JWT, nunca da requisição | README |
-| RNF03 | Segurança | Senhas armazenadas com hash forte (BCrypt ou Argon2); comunicação via HTTPS | Proposta |
+| RNF03 | Segurança | Senhas armazenadas com hash forte (BCrypt); comunicação via HTTPS | Proposta |
 | RNF04 | Segurança | Proteção contra tentativas repetidas de login | Proposta |
 | RNF05 | Auditabilidade | Operações relevantes registradas em `registro_auditoria`, sem possibilidade de alteração | README |
 | RNF06 | Manutenibilidade | Monólito modular com fronteiras verificadas por Spring Modulith | README |

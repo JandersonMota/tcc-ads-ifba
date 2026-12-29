@@ -1,6 +1,6 @@
 # Especificação da API REST
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 A especificação definitiva é gerada a partir do código em **OpenAPI 3** com **SpringDoc OpenAPI 3.2.1** ([ADR-011](adrs.md#adr-011)): JSON em `/v3/api-docs` e interface **Swagger UI** em `/swagger-ui.html`, com autenticação Bearer (JWT). Elas só existem no perfil `local` e nos testes; sem perfil, como em produção, ficam desligadas ([ADR-011](adrs.md#adr-011)). Este documento define convenções e o mapa de endpoints.
 
@@ -315,7 +315,7 @@ Usuário de outro escritório responde `404` (`/problemas/usuario-nao-encontrado
 
 **`PUT /api/usuarios/{id}`** com `{ "nome", "email" }`: `200` com o usuário. O e-mail é o login, então o login muda junto. Respostas de erro: `409` (e-mail já usado) e `403` (o cadastro do proprietário só é alterado por ele mesmo). O grupo é trocado pela rota abaixo.
 
-**`PUT /api/usuarios/{id}/grupo`** com `{ "grupoId" }` (HU10): `200` com o usuário. As permissões do grupo novo valem a partir do próximo login, porque ficam no token (até 15 minutos). Escolher o grupo atual responde `200` sem mudar nada. Respostas de erro: `400` (grupo ausente ou que não é do escritório), `404` (usuário de outro escritório) e `422`:
+**`PUT /api/usuarios/{id}/grupo`** com `{ "grupoId" }` (HU10): `200` com o usuário. As permissões do grupo novo valem na próxima renovação da sessão (em até 15 minutos) ou no próximo login, porque ficam no token (ADR-018). Escolher o grupo atual responde `200` sem mudar nada. Respostas de erro: `400` (grupo ausente ou que não é do escritório), `404` (usuário de outro escritório) e `422`:
 - `/problemas/grupo-reservado-ao-proprietario`: o usuário é o proprietário, que não sai do grupo Proprietário, ou o grupo escolhido é o Proprietário;
 - `/problemas/auto-troca-de-grupo`: ninguém troca o próprio grupo.
 
@@ -365,7 +365,7 @@ Com `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário). Quem con
   "efetivas": ["CLIENTE_VISUALIZAR", "PROCESSO_VISUALIZAR", "ATIVIDADE_VISUALIZAR", "FINANCEIRO_VISUALIZAR", "USUARIO_VISUALIZAR", "DASHBOARD_VISUALIZAR"] }
 ```
 
-**`PUT /api/usuarios/{id}/permissoes`** com `{ "concedidas": [...], "revogadas": [...] }`: substitui as duas listas (`[]` limpa) e responde `200` no mesmo formato. Concedida que o grupo já dá ou revogada que ele não dá é aceita e guardada: continua valendo se o grupo do usuário mudar. A mudança chega ao usuário no próximo login, em até 15 minutos (como as do grupo). Gravar as mesmas listas não gera registro.
+**`PUT /api/usuarios/{id}/permissoes`** com `{ "concedidas": [...], "revogadas": [...] }`: substitui as duas listas (`[]` limpa) e responde `200` no mesmo formato. Concedida que o grupo já dá ou revogada que ele não dá é aceita e guardada: continua valendo se o grupo do usuário mudar. A mudança chega ao usuário na próxima renovação da sessão (em até 15 minutos) ou no próximo login (como as do grupo). Gravar as mesmas listas não gera registro.
 
 | Resposta | Quando |
 |---|---|

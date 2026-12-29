@@ -26,6 +26,7 @@ Legenda usada nos documentos: **Proposta** = sugestão a confirmar; **a definir*
 | Hospedagem da demonstração | Plano de Implantação, Plano do Projeto, Modelo de Negócio |
 | Calendário do TCC, composição da banca e frequência das reuniões com o orientador | Plano do Projeto, Partes Interessadas, Roadmap |
 | Confirmar requisitos e regras marcados como "Proposta" | Documento de Requisitos, Regras de Negócio, Modelo de Negócio |
-| Ferramenta dos testes ponta a ponta (E2E) | Plano de Testes |
+| Testes ponta a ponta (E2E): ferramenta e implementação | Plano de Testes |
+| Teste de usabilidade com advogados | Plano de Testes |
 
 Decididas: cores e telas (no repositório do frontend, `docs/ux-ui`), framework do frontend (Angular 22, [Documento de Arquitetura](04-arquitetura-e-design-tecnico/documento-de-arquitetura.md)), emissor do JWT ([ADR-014](04-arquitetura-e-design-tecnico/adrs.md)) e formato do backup/exportação (ZIP com JSON ou CSV, [ADR-006](04-arquitetura-e-design-tecnico/adrs.md)).

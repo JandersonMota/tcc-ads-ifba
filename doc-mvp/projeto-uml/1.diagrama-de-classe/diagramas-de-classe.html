@@ -133,7 +133,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
     <p class="lede">Modelo de análise e projeto da plataforma multi-tenant para escritórios de advocacia: casos de uso, módulos, classes de domínio, estados, sequências, fluxo principal e implantação. Elaborado a partir da documentação do MVP, antes da implementação.</p>
     <div class="meta">
       <span class="chip">Rascunho v0.1</span>
-      <span class="chip">Atualizado em 17/12/2026</span>
+      <span class="chip">Atualizado em 28/12/2026</span>
       <span class="chip">Monólito modular · DDD · Hexagonal</span>
       <span class="chip">Java 25 · Spring Modulith · PostgreSQL + RLS</span>
     </div>
@@ -196,6 +196,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC20(["RF20 Alterar status da atividade"])
                 UC21(["RF21 Gerenciar equipes (des.)"])
                 UC22(["RF22 Comentar atividade (des.)"])
+                UC23(["RF23 Consultar histórico da atividade (des.)"])
                 UC24(["RF24 Consultar dashboard"])
             end
             subgraph fin["Gestão financeira"]
@@ -203,6 +204,10 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC26(["RF26/27 Registrar receita/despesa"])
                 UC28(["RF28/29 Gerenciar contas a receber/pagar"])
                 UC30(["RF30 Registrar pagamento"])
+                UC31(["RF31 Gerenciar contratos (des.)"])
+                UC32(["RF32/33 Gerenciar categorias e centros de custo (des.)"])
+                UC34(["RF34 Emitir relatórios financeiros (des.)"])
+                UC35(["RF35 Parcelar contas (des.)"])
             end
             subgraph out["Outros"]
                 UC36(["RF36 Anexar documentos (des.)"])
@@ -229,11 +234,16 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         usuario --- UC20
         usuario --- UC21
         usuario --- UC22
+        usuario --- UC23
         usuario --- UC24
         usuario --- UC25
         usuario --- UC26
         usuario --- UC28
         usuario --- UC30
+        usuario --- UC31
+        usuario --- UC32
+        usuario --- UC34
+        usuario --- UC35
         usuario --- UC36
         usuario --- UC37
 
@@ -309,6 +319,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC20(["RF20 Alterar status da atividade"])
                 UC21(["RF21 Gerenciar equipes (des.)"])
                 UC22(["RF22 Comentar atividade (des.)"])
+                UC23(["RF23 Consultar histórico da atividade (des.)"])
                 UC24(["RF24 Consultar dashboard"])
             end
             subgraph fin["Gestão financeira"]
@@ -316,6 +327,10 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC26(["RF26/27 Registrar receita/despesa"])
                 UC28(["RF28/29 Gerenciar contas a receber/pagar"])
                 UC30(["RF30 Registrar pagamento"])
+                UC31(["RF31 Gerenciar contratos (des.)"])
+                UC32(["RF32/33 Gerenciar categorias e centros de custo (des.)"])
+                UC34(["RF34 Emitir relatórios financeiros (des.)"])
+                UC35(["RF35 Parcelar contas (des.)"])
             end
             subgraph out["Outros"]
                 UC36(["RF36 Anexar documentos (des.)"])
@@ -339,11 +354,16 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         usuario --- UC20
         usuario --- UC21
         usuario --- UC22
+        usuario --- UC23
         usuario --- UC24
         usuario --- UC25
         usuario --- UC26
         usuario --- UC28
         usuario --- UC30
+        usuario --- UC31
+        usuario --- UC32
+        usuario --- UC34
+        usuario --- UC35
         usuario --- UC36
         usuario --- UC37
 
@@ -380,6 +400,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC20(["RF20 Alterar status da atividade"])
                 UC21(["RF21 Gerenciar equipes (des.)"])
                 UC22(["RF22 Comentar atividade (des.)"])
+                UC23(["RF23 Consultar histórico da atividade (des.)"])
                 UC24(["RF24 Consultar dashboard"])
             end
             subgraph out["Outros"]
@@ -397,6 +418,7 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         usuario --- UC20
         usuario --- UC21
         usuario --- UC22
+        usuario --- UC23
         usuario --- UC24
         usuario --- UC36
         usuario --- UC37
@@ -428,6 +450,10 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
                 UC26(["RF26/27 Registrar receita/despesa"])
                 UC28(["RF28/29 Gerenciar contas a receber/pagar"])
                 UC30(["RF30 Registrar pagamento"])
+                UC31(["RF31 Gerenciar contratos (des.)"])
+                UC32(["RF32/33 Gerenciar categorias e centros de custo (des.)"])
+                UC34(["RF34 Emitir relatórios financeiros (des.)"])
+                UC35(["RF35 Parcelar contas (des.)"])
             end
         end
 
@@ -442,6 +468,10 @@ figure.diagram.ampliavel .scroll { cursor: zoom-in; }
         usuario --- UC26
         usuario --- UC28
         usuario --- UC30
+        usuario --- UC31
+        usuario --- UC32
+        usuario --- UC34
+        usuario --- UC35
 
         UC30 -.-&gt;|"«include» gerar receita/despesa (RN19)"| UC26
         UC13 -.-&gt;|"«include»"| UC12

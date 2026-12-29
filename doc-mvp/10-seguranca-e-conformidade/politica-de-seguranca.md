@@ -1,6 +1,6 @@
 # Política de Segurança e Modelo de Ameaças
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 ## 1. Princípio
 
@@ -12,7 +12,7 @@
 | Controle | MVP | Após o MVP |
 |---|---|---|
 | Login com e-mail e senha | ✓ | ✓ |
-| Hash de senha forte (BCrypt/Argon2) | ✓ | ✓ |
+| Hash de senha forte (BCrypt; o prefixo do algoritmo no hash permite trocá-lo depois) | ✓ | ✓ |
 | JWT assinado (RS256), com expiração de 15 minutos, contendo `tenant_id` ([ADR-014](../04-arquitetura-e-design-tecnico/adrs.md#adr-014)) | ✓ | ✓ |
 | Bloqueio temporário após tentativas falhas: 5 falhas do mesmo e-mail em 15 minutos bloqueiam por 15 minutos (`429`), contando também e-mails inexistentes | ✓ | ✓ |
 | Política de senha: de 8 caracteres a 72 bytes (limite do BCrypt), em `PoliticaSenha` | ✓ | ✓ |
@@ -22,7 +22,7 @@
 | Usuário desativado perde o acesso na hora: login negado e tokens já emitidos recusados na próxima requisição, inclusive se ele for reativado antes de os tokens expirarem (HU08) | ✓ | ✓ |
 | Limite de requisições no cadastro (contra descoberta de e-mails) | — | ✓ |
 | Resposta genérica no login: senha errada, e-mail inexistente e usuário desativado recebem o mesmo `401`, no mesmo tempo (BCrypt contra um hash fixo quando o e-mail não existe) | ✓ | ✓ |
-| Recuperação de senha por e-mail | — | ✓ |
+| Troca de senha pelo usuário e recuperação por e-mail | — | ✓ |
 | MFA/2FA | — | ✓ |
 | SSO | — | ✓ |
 

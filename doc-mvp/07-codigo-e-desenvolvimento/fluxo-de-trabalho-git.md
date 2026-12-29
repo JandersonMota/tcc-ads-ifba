@@ -1,6 +1,6 @@
 # Fluxo de Trabalho com Git e GitHub
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/11/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 ## 1. Repositório
 
@@ -75,7 +75,7 @@ Modelo de descrição:
 ## Checklist
 - [ ] Testes de isolamento e autorização
 - [ ] Migração com tenant_id + RLS (se houver tabela)
-- [ ] Documentação em doc/ atualizada
+- [ ] Documentação em `doc-mvp/` atualizada
 ```
 
 ## 5. Integração contínua
@@ -110,9 +110,14 @@ Se algum teste falhar, o workflow falha e o PR fica bloqueado pelo *status check
 |---|---|---|---|
 | Maven | `/` | `chore(deps)` | No máximo 5 PRs abertos; dependências `org.springframework*` e `org.springdoc*` agrupadas em um único PR |
 | GitHub Actions | `/` | `chore(ci)` | Atualiza as versões das *actions* do workflow |
+| Docker | `/` | — | Imagens base do `Dockerfile` da API |
 | Docker Compose | `/docker` | `chore(docker)` | Mantém o PostgreSQL na série 18 (ignora atualizações de versão maior) |
 
-**Pendente:** build e testes do frontend, quando a tecnologia for definida.
+**Frontend** (`.github/workflows/ci.yml` do `tcc-frontend-ads-ifba`, job `Build e testes (ng build + ng test)`, limite de 15 min), nos mesmos gatilhos:
+1. Node da versão do `.nvmrc` (24 LTS) e `npm ci`.
+2. Formatação conferida com o Prettier.
+3. Cliente da API gerado de novo (`npm run api:gerar`): falha se `src/app/api` não bater com `openapi/juridora-api.json`.
+4. `ng build` e `ng test --watch=false` (Vitest).
 
 ## 6. Versionamento e releases
 

@@ -1,6 +1,6 @@
 # Registros de Decisão de Arquitetura (ADRs)
 
-> **Escopo:** MVP (TCC) · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Atualizado em:** 28/12/2026
 
 Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Substituída`.
 
@@ -200,6 +200,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 
 ---
 
+<a id="adr-014"></a>
+
 ## ADR-014 – Emissor do JWT: a própria aplicação, com `JwtEncoder`
 **Status:** Aceita (decisão do autor, 21/11/2026)
 
@@ -217,11 +219,13 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 **Consequências:**
 - (+) Contrato simples (`POST` com JSON) e testável de ponta a ponta com Testcontainers.
 - (+) Com RS256, um módulo extraído no futuro valida o token só com a chave pública.
-- (−) Permissões no token só mudam no próximo login (até 15 minutos de atraso).
+- (−) Permissões no token só mudam no próximo login (até 15 minutos de atraso). *Desde a [ADR-018](#adr-018), mudam também na renovação da sessão, sem novo login.*
 - (−) Token *stateless*: o logout (HU07) precisa de uma lista de `jti` revogados ([ADR-016](#adr-016)).
 - (−) Sem as variáveis de ambiente, os tokens deixam de valer a cada reinício (aceitável fora de produção).
 
 ---
+
+<a id="adr-015"></a>
 
 ## ADR-015 – Login sem tenant: função `SECURITY DEFINER` para a credencial
 **Status:** Aceita
@@ -239,6 +243,8 @@ Formato: contexto, decisão, consequências. Status: `Aceita`, `Proposta`, `Subs
 - (−) Quem executar SQL como `app_user` consegue saber, e-mail por e-mail, se um usuário existe e o hash da senha dele. Mesmo nível de exposição do próprio login, que é protegido pelo bloqueio de tentativas.
 
 ---
+
+<a id="adr-016"></a>
 
 ## ADR-016 – Logout: lista de `jti` revogados no banco
 **Status:** Aceita (decisão do autor, 22/11/2026)

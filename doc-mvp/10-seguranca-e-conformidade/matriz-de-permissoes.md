@@ -1,6 +1,6 @@
 # Matriz de Permissões
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 – a distribuição padrão por grupo é **proposta** e pode ser alterada pelo proprietário (HU09), exceto no grupo Proprietário, que mantém todas as permissões e é reservado ao dono (HU10) · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 – a distribuição padrão por grupo é **proposta** e pode ser alterada pelo proprietário (HU09), exceto no grupo Proprietário, que mantém todas as permissões e é reservado ao dono (HU10) · **Atualizado em:** 28/12/2026
 
 ## 1. Modelo
 
@@ -8,7 +8,7 @@
 Usuário → Grupo → Permissões padrão → Permissões individuais (concedidas / revogadas)
 ```
 
-Permissões efetivas = grupo + concedidas − revogadas (RN06). As exceções individuais (HU30) são definidas por quem tem `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário) em `PUT /api/usuarios/{id}/permissoes`, ficam gravadas mesmo quando redundantes com o grupo (continuam valendo se o grupo mudar) e chegam ao usuário no próximo login, como as mudanças no grupo. O proprietário não recebe exceções. Quem configura sem ser o proprietário só dá ou tira permissões que tem (`403`, "Fora do seu alcance") e não altera as próprias exceções (`422`): assim ninguém amplia as próprias permissões por meio de outro grupo ou usuário.
+Permissões efetivas = grupo + concedidas − revogadas (RN06). As exceções individuais (HU30) são definidas por quem tem `USUARIO_PERMISSOES_CONFIGURAR` (por padrão, só o proprietário) em `PUT /api/usuarios/{id}/permissoes`, ficam gravadas mesmo quando redundantes com o grupo (continuam valendo se o grupo mudar) e chegam ao usuário na próxima renovação da sessão (em até 15 minutos) ou no próximo login, como as mudanças no grupo. O proprietário não recebe exceções. Quem configura sem ser o proprietário só dá ou tira permissões que tem (`403`, "Fora do seu alcance") e não altera as próprias exceções (`422`): assim ninguém amplia as próprias permissões por meio de outro grupo ou usuário.
 
 O grupo Proprietário tem sempre o catálogo inteiro (RN04), calculado a partir do catálogo e não do que está gravado: uma permissão nova chega ao dono sem migração (HU11).
 
@@ -32,11 +32,10 @@ Na API, toda rota declara qual permissão (ou o papel de proprietário) exige; s
 
 Não são permissões atribuíveis; dependem de o usuário ser o proprietário:
 - alterar o grupo Proprietário ou as permissões do proprietário: ninguém o faz, nem quem tem `USUARIO_PERMISSOES_CONFIGURAR` (`422`, RN04). Gerenciar os demais grupos e as permissões individuais foi exclusivo do proprietário (`ROLE_PROPRIETARIO`) até 16/12/2026; agora é a permissão atribuível `USUARIO_PERMISSOES_CONFIGURAR` (§2), que nos grupos padrão só o Proprietário tem;
-- remover usuários;
-- gerenciar configurações críticas do escritório;
+- alterar o nome do escritório (`PUT /api/escritorio`);
 - solicitar backup completo e exportar dados; na API, as rotas de `/api/portabilidade` exigem `ROLE_PROPRIETARIO` (HU35), e nenhuma permissão individual as libera;
-- transferir a propriedade;
-- excluir o escritório.
+
+Reservadas ao proprietário, mas **não implementadas no MVP**: transferir a propriedade e excluir o escritório. Usuários não são removidos, só desativados, e isso é uma permissão atribuível (`USUARIO_DESATIVAR`).
 
 ## 4. Permissões padrão por grupo *(proposta)*
 

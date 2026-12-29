@@ -1,6 +1,6 @@
 # Padrões de Código
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 17/12/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 
 Regras de arquitetura detalhadas (com exemplos de código): [README do repositório](../../README.md) e [Documento de Arquitetura](../04-arquitetura-e-design-tecnico/documento-de-arquitetura.md).
 
@@ -29,7 +29,7 @@ Use o [Glossário](../01-concepcao-e-negocio/glossario.md) para manter os nomes 
 - Sem `null` em retornos de busca: usar `Optional`.
 - Valores monetários com `BigDecimal` (nunca `double`).
 - Datas com `java.time` (`LocalDate`, `Instant`, `OffsetDateTime`).
-- Exceções de negócio específicas (ex.: `NumeroCnjDuplicadoException`), traduzidas para Problem Details em um `@RestControllerAdvice`.
+- Exceções de negócio específicas (ex.: `NumeroCnjJaCadastradoException`), traduzidas para Problem Details em um `@RestControllerAdvice`.
 - Formatação padrão do IntelliJ; imports sem curinga.
 
 ## 3. Nomenclatura
@@ -45,7 +45,7 @@ Use o [Glossário](../01-concepcao-e-negocio/glossario.md) para manter os nomes 
 | DTO web | Ação + recurso + `Request`/`Response` | `CriarClienteRequest` |
 | API pública do módulo | Módulo + `Api` | `ClienteApi` |
 | Evento | Fato no passado + `Event` | `PagamentoRegistradoEvent` |
-| Teste unitário / integração | `*Test` / `*IT` | `AtividadeTest`, `ClienteIsolamentoIT` |
+| Teste unitário / integração | `*Test` / `*IT` | `AtividadeTest`, `ClientesIT` |
 | Migração | `V{n}__descricao.sql` | `V10__criar_cliente.sql` |
 
 ## 4. Regras obrigatórias (resumo)

@@ -147,7 +147,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <!-- Aplicação web -->
     <rect class="frame" x="20" y="130" width="880" height="122" rx="10"/>
     <text class="t-title" x="40" y="157">Front-end · Angular</text>
-    <text class="t-desc" x="880" y="157" text-anchor="end">TypeScript · standalone components · build estático (Nginx)</text>
+    <text class="t-desc" x="880" y="157" text-anchor="end">TypeScript · standalone components · build estático (ng build)</text>
     <text class="t-label" x="40" y="178">FEATURES (ROTAS LAZY)</text>
     <g>
       <rect class="chip" x="40"  y="186" width="84" height="26" rx="5"/><text class="t-chip" x="82"  y="203" text-anchor="middle">autenticacao</text>
@@ -156,7 +156,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
       <rect class="chip" x="322" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="364" y="203" text-anchor="middle">processos</text>
       <rect class="chip" x="416" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="458" y="203" text-anchor="middle">atividades</text>
       <rect class="chip" x="510" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="552" y="203" text-anchor="middle">financeiro</text>
-      <rect class="chip" x="604" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="646" y="203" text-anchor="middle">documentos</text>
+      <rect class="chip" x="604" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="646" y="203" text-anchor="middle">agenda</text>
       <rect class="chip" x="698" y="186" width="84" height="26" rx="5"/><text class="t-chip" x="740" y="203" text-anchor="middle">notificacoes</text>
       <rect class="chip" x="792" y="186" width="88" height="26" rx="5"/><text class="t-chip" x="836" y="203" text-anchor="middle">configuracoes</text>
     </g>
@@ -217,8 +217,10 @@ text { font-family: var(--font-sans); fill: var(--ink); }
     <text class="t-grp" x="558" y="452">Gestão operacional</text>
     <rect class="ddd" x="558" y="462" width="136" height="42" rx="6"/>
     <text class="t-name" x="570" y="480">atividade</text><text class="t-desc" x="570" y="495">tarefas e equipes</text>
-    <text class="t-desc" x="558" y="528">chama a API pública</text>
-    <text class="t-desc" x="558" y="543">de cliente e processo</text>
+    <rect class="box" x="558" y="510" width="136" height="42" rx="6"/>
+    <text class="t-name" x="570" y="528">painel</text><text class="t-desc" x="570" y="543">dashboard, só leitura</text>
+    <text class="t-desc" x="558" y="576">chamam a API pública</text>
+    <text class="t-desc" x="558" y="591">de outros módulos</text>
 
     <!-- Gestão financeira -->
     <rect class="grp" x="719" y="430" width="161" height="180" rx="8"/>
@@ -250,13 +252,13 @@ text { font-family: var(--font-sans); fill: var(--ink); }
 
     <!-- Externos -->
     <text class="t-label" x="940" y="452">SERVIÇOS EXTERNOS</text>
-    <rect class="box" x="940" y="462" width="240" height="50" rx="6"/>
+    <rect class="ext" x="940" y="462" width="240" height="50" rx="6"/>
     <text class="t-grp" x="954" y="483">E-mail</text><text class="t-desc" x="954" y="500">fora do MVP (avisos só no sistema)</text>
     <rect class="box" x="940" y="530" width="240" height="50" rx="6"/>
     <text class="t-grp" x="954" y="551">Storage de arquivos</text><text class="t-desc" x="954" y="568">disco ou S3 · documento, portabilidade</text>
     <rect class="ext" x="940" y="598" width="240" height="50" rx="6"/>
     <text class="t-grp" x="954" y="619">APIs dos tribunais</text><text class="t-desc" x="954" y="636">fora do MVP</text>
-    <line class="wire" x1="900" y1="487" x2="938" y2="487" marker-end="url(#ar)"/>
+    <line class="wire dash" x1="900" y1="487" x2="938" y2="487" marker-end="url(#ar)"/>
     <line class="wire" x1="900" y1="555" x2="938" y2="555" marker-end="url(#ar)"/>
     <line class="wire dash" x1="900" y1="623" x2="938" y2="623" marker-end="url(#ar)"/>
 
@@ -297,7 +299,7 @@ text { font-family: var(--font-sans); fill: var(--ink); }
 ├── aplicacao/     <span class="c">casodeuso, comando, consulta</span>
 ├── adaptador/
 │   ├── entrada/   <span class="c">web, evento</span>
-│   └── saida/     <span class="c">persistencia, email, armazenamento</span>
+│   └── saida/     <span class="c">persistencia, seguranca</span>
 └── configuracao/</pre>
     </section>
     <section class="card">

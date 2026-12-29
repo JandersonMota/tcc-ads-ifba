@@ -1,6 +1,6 @@
 # Visão do Produto (MVP)
 
-> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 10/10/2026
+> **Escopo:** MVP (TCC) · **Status:** Rascunho v0.1 · **Atualizado em:** 28/12/2026
 > **Fonte:** [`README.md`](../../README.md)
 
 ## 1. Declaração de visão
@@ -43,11 +43,11 @@ REQUISIÇÃO → AUTENTICAÇÃO → IDENTIFICAÇÃO DO TENANT → AUTORIZAÇÃO 
 | 🔐 Segurança | Cadastro/login, usuários, escritórios, grupos, permissões, controle de acesso, isolamento, auditoria básica | Permissões individuais |
 | ⚖️ Jurídico | Clientes, processos, partes, movimentações | Prazos e audiências |
 | 📋 Operacional | Atividades, delegação a usuários, status | Equipes, comentários, histórico |
-| 💰 Financeiro | Honorários, receitas, despesas, contas a receber/pagar, pagamentos | Contratos, categorias, centros de custo, relatórios |
+| 💰 Financeiro | Honorários, receitas, despesas, contas a receber/pagar, pagamentos | Contratos, categorias, centros de custo, parcelamentos, relatórios |
 | 📊 Dashboard | Indicadores básicos | — |
 | 📁 Outros | — | Documentos, notificações, backup/exportação do escritório |
 
-Plano disponível: somente **Free**. Detalhes em [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md).
+Todos os itens, obrigatórios e desejáveis, estão implementados (28/12/2026). Plano disponível: somente **Free**. Detalhes em [Documento de Requisitos](../02-requisitos-e-backlog/documento-de-requisitos.md).
 
 ## 7. Indicadores de sucesso
 
@@ -61,4 +61,4 @@ Plano disponível: somente **Free**. Detalhes em [Documento de Requisitos](../02
 
 ## 8. Fora do escopo do MVP
 
-Planos pagos e assinaturas, integração com tribunais, WhatsApp/Telegram, MFA/2FA, SSO, recuperação de senha por e-mail, API pública, webhooks, calendário, pesquisa global, versionamento de documentos, automações e IA. Ver [Roadmap](../05-planejamento-e-gestao/roadmap.md).
+Planos pagos e assinaturas, integração com tribunais, WhatsApp/Telegram, MFA/2FA, SSO, troca e recuperação de senha, API pública, webhooks, calendário mensal (há a Agenda em lista), pesquisa em todos os dados (a busca do cabeçalho cobre clientes e processos), versionamento de documentos, automações e IA. Ver [Roadmap](../05-planejamento-e-gestao/roadmap.md).
